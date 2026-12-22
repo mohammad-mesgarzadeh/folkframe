@@ -1,0 +1,10 @@
+{
+  "description": "Discover curated photography, visual stories, and creative perspectives while connecting with an international community through an immersive multilingual editorial experience.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
