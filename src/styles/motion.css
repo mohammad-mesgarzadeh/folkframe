@@ -1,0 +1,139 @@
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 112%, 0) rotate(2deg);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+}
+
+@keyframes hero-fade {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes hero-settle {
+  from {
+    transform: scale(1.09);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@keyframes cue-drop {
+  0% {
+    transform: translateY(-120%);
+  }
+  55%,
+  100% {
+    transform: translateY(280%);
+  }
+}
+
+@keyframes story-copy-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes soft-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.hero__word {
+  display: inline-block;
+  margin-inline-end: 0.22em;
+  animation: hero-rise 1.15s var(--ease-out-expo) both;
+  animation-delay: calc(90ms + var(--i, 0) * 65ms);
+  will-change: transform, opacity;
+}
+
+.hero__enter {
+  animation: hero-fade 1s var(--ease-out-expo) both;
+  animation-delay: calc(180ms + var(--i, 0) * 90ms);
+}
+
+.hero__settle {
+  animation: hero-settle 2.8s var(--ease-cinema) both;
+}
+
+.scroll-cue__line {
+  position: relative;
+  display: block;
+  inline-size: 1px;
+  block-size: 2.75rem;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--c-paper) 26%, transparent);
+}
+
+.scroll-cue__line::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  block-size: 42%;
+  background: var(--c-accent);
+  animation: cue-drop 2.4s var(--ease-cinema) infinite;
+}
+
+.story-copy[data-active="true"] {
+  animation: story-copy-in 0.8s var(--ease-out-expo) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .hero__word,
+  .hero__enter,
+  .hero__settle {
+    animation-delay: 0ms !important;
+  }
+
+  [data-parallax],
+  [data-depth] {
+    transform: none !important;
+  }
+}
+
+/* Sticky staging only where it earns its keep: wide, tall, motion-friendly
+   viewports. Everywhere else scenes remain in normal document flow. */
+@media (min-width: 1024px) and (min-height: 700px) and (prefers-reduced-motion: no-preference) {
+  [data-pinned-scene] {
+    position: relative;
+  }
+
+  [data-pinned-scene] > [data-stage] {
+    position: sticky;
+    top: 0;
+  }
+}

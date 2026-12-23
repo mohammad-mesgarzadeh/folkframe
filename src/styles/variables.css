@@ -1,0 +1,50 @@
+:root {
+  color-scheme: dark;
+
+  /* Palette — charcoal gallery walls, paper labels, warm sand light */
+  --c-ink: #070706;
+  --c-ink-soft: #0c0b09;
+  --c-panel: #12110f;
+  --c-panel-warm: #17130f;
+  --c-paper: #f2f0ea;
+  --c-paper-dim: #d8d1c4;
+  --c-ink-on-paper: #17140f;
+  --c-accent: #d9bb8d;
+  --c-accent-strong: #efd3a6;
+  --c-ember: #b9753f;
+  --c-muted: #b3ada3;
+  --c-muted-dark: #6c6357;
+  --c-line: #2c2925;
+  --c-line-strong: #423b33;
+  --c-line-paper: #c7beb0;
+
+  /* Layout */
+  --header-h: 68px;
+  --gutter: clamp(1.25rem, 5vw, 5.5rem);
+  --max-w: 1800px;
+
+  /* Type roles are swapped per script in typography.css */
+  --body-type: "DM Sans", system-ui, sans-serif;
+  --display-type: "Bodoni Moda", Georgia, serif;
+
+  /* Motion */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-cinema: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --dur-fast: 240ms;
+  --dur-med: 520ms;
+  --dur-slow: 900ms;
+  --dur-cinema: 1200ms;
+
+  /* Layers */
+  --z-rail: 30;
+  --z-header: 50;
+  --z-progress: 60;
+  --z-dialog: 80;
+  --z-skip: 90;
+}
+
+@media (max-width: 767px) {
+  :root {
+    --header-h: 64px;
+  }
+}

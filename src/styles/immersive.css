@@ -1,0 +1,85 @@
+:root {
+  --c-ink: #171916;
+  --c-ink-soft: #1e211c;
+  --c-panel: #23271f;
+  --c-paper: #f5f0e8;
+  --c-ink-on-paper: #171916;
+  --c-accent: #e4b84f;
+  --c-accent-strong: #f0cc74;
+  --c-muted: #c9c5b6;
+  --c-line: #3f4536;
+  --c-line-strong: #5d684f;
+  --c-line-paper: #cfc6b6;
+}
+
+/* Each chapter gets its own room; the 3D depth still shows through */
+.stories {
+  background: color-mix(in srgb, #243b53 86%, transparent);
+}
+.community {
+  background: color-mix(in srgb, #173f35 86%, transparent);
+}
+.collab {
+  background: color-mix(in srgb, #7d3c27 90%, transparent);
+}
+.contact {
+  background: color-mix(in srgb, #173f35 78%, transparent);
+}
+
+.categories {
+  position: relative;
+  block-size: 600svh;
+}
+.categories__stage {
+  position: sticky;
+  inset-block-start: 0;
+  display: grid;
+  align-content: end;
+  gap: 1rem;
+  block-size: 100svh;
+  overflow: clip;
+  isolation: isolate;
+  padding: var(--header-h) var(--gutter) 1.5rem;
+}
+.categories__media {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+.categories__media img,
+.liquid {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+.categories__media::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(transparent 30%, rgb(23 25 22 / 0.92));
+}
+.categories__title {
+  font-size: clamp(2.6rem, 11vw, 11rem);
+  font-weight: 700;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.categories__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.categories__list button {
+  min-block-size: 2.75rem;
+  padding-inline: 1rem;
+  border: 1px solid var(--c-line-strong);
+  border-radius: 99px;
+  background: rgb(23 25 22 / 0.7);
+}
+.categories__list button[aria-pressed="true"] {
+  background: var(--c-accent);
+  color: var(--c-ink);
+}

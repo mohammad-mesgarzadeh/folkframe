@@ -1,0 +1,37 @@
+/* Logical layout handles most of RTL automatically. These rules cover the few
+   places where a physical value or a directional icon is intentional. */
+[dir="rtl"] .flip-rtl {
+  transform: scaleX(-1);
+}
+
+[dir="rtl"] .progress__bar,
+[dir="rtl"] .rail-progress__fill,
+[dir="rtl"] .stories__progress-fill {
+  transform-origin: right center;
+}
+
+[dir="rtl"] .gallery__rail {
+  direction: rtl;
+}
+
+[dir="rtl"] .hero__title,
+[dir="rtl"] .display-title,
+[dir="rtl"] .footer-wordmark {
+  letter-spacing: normal;
+}
+
+/* Numbers, handles and frame codes always read left-to-right */
+[dir="rtl"] .numeric {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+[dir="rtl"] .vertical-label {
+  writing-mode: vertical-rl;
+}
+
+/* Never mirror photography */
+[dir="rtl"] img,
+[dir="rtl"] picture {
+  transform: none;
+}

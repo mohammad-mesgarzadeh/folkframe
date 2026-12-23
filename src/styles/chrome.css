@@ -1,0 +1,43 @@
+.cursor-ring {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 95;
+  inline-size: 2rem;
+  block-size: 2rem;
+  margin: -1rem 0 0 -1rem;
+  border: 1px solid var(--c-accent);
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  transition: translate 0.12s ease-out, scale 0.25s ease-out, opacity 0.2s;
+}
+.cursor-ring[data-visible='true'] { opacity: 1; }
+.cursor-ring[data-active='true'] { scale: 1.8; }
+
+/* Floating header */
+.site-header,
+.site-header[data-solid='true'] {
+  border: 0;
+  background: transparent;
+  backdrop-filter: none;
+}
+.site-header__inner {
+  inline-size: calc(100% - 1rem);
+  min-block-size: calc(var(--header-h) - 0.75rem);
+  margin-block-start: 0.5rem;
+  padding-inline: 1.25rem;
+  border-radius: 99px;
+  transition: background-color 0.4s, box-shadow 0.4s;
+}
+.site-header[data-solid='true'] .site-header__inner {
+  background: color-mix(in srgb, var(--c-ink) 92%, transparent);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.35);
+}
+
+/* Footer rises out of the final scene */
+.footer {
+  margin-block-start: -8svh;
+  padding-block-start: 8svh;
+  background: linear-gradient(transparent, var(--c-ink) 8svh);
+}

@@ -1,30 +1,39 @@
-import { defineConfig, type HtmlTagDescriptor, type Plugin } from 'vite'
-import react from '@vitejs/plugin-react'
-import tailwindcss from '@tailwindcss/vite'
-import fs from 'node:fs'
-import path from 'node:path'
+import { defineConfig, type HtmlTagDescriptor, type Plugin } from "vite";
+import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
+import fs from "node:fs";
+import path from "node:path";
 
-import siteConfiguration from './.figma/make/site.json'
-
+import siteConfiguration from "./.figma/make/site.json" with { type: "json" };
 
 // Vite config — https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
   // .figma/make/deploy-preview passes `--mode development` for cached-preview builds.
-  const emitSourcemaps = mode === 'development'
+  const emitSourcemaps = mode === "development";
 
   return {
-    base: process.env.FIGMA_PUBLIC_URL ? `${process.env.FIGMA_PUBLIC_URL}/` : '/',
+    base: process.env.FIGMA_PUBLIC_URL ? `${process.env.FIGMA_PUBLIC_URL}/` : "/",
+
     build: {
-      sourcemap: emitSourcemaps ? 'inline' : false,
+      sourcemap: emitSourcemaps ? "inline" : false,
       minify: !emitSourcemaps,
+
       rolldownOptions: {
         output: {
-          codeSplitting: { groups: [{ name: 'motion', test: /[/\\]node_modules[/\\]gsap[/\\]/ }] },
+          codeSplitting: {
+            groups: [
+              {
+                name: "motion",
+                test: /[/\\]node_modules[/\\]gsap[/\\]/,
+              },
+            ],
+          },
         },
       },
     },
+
     plugins: [
-react(),
+      react(),
       tailwindcss(),
       figmaSiteConfiguration(siteConfiguration),
       figmaPublicDirSync(),
@@ -33,164 +42,244 @@ react(),
       figmaModuleLoadRetry(),
       figmaDependencyInstallReload(),
       figmaReactRefreshBoundaryFallback(),
-      figmaMakeKitPlugin({ storiesGlob: '/src/**/*.stories.{ts,tsx,js,jsx}' }),
+      figmaMakeKitPlugin({
+        storiesGlob: "/src/**/*.stories.{ts,tsx,js,jsx}",
+      }),
       figmaLinkedPackageSourcemaps(),
     ],
+
     resolve: {
       alias: {
-        '@': path.resolve(__dirname, './src'),
+        "@": path.resolve(import.meta.dirname, "./src"),
       },
     },
+
     server: {
-      host: process.env.FIGMA_DEV_SERVER_HOST || '0.0.0.0',
-      port: parseInt(process.env.PORT || '8443'),
+      host: process.env.FIGMA_DEV_SERVER_HOST || "0.0.0.0",
+      port: parseInt(process.env.PORT || "8443"),
       strictPort: true,
+
       // Tool files are separate from application source and must not trigger preview updates.
       watch: {
-        ignored: ['**/.figma/**'],
+        ignored: ["**/.figma/**"],
       },
     },
+
     preview: {
-      host: process.env.FIGMA_DEV_SERVER_HOST || '0.0.0.0',
-      port: parseInt(process.env.PORT || '8443'),
+      host: process.env.FIGMA_DEV_SERVER_HOST || "0.0.0.0",
+      port: parseInt(process.env.PORT || "8443"),
     },
-  }
-})
+  };
+});
 
 type FigmaSiteConfiguration = {
-  title?: string
-  description?: string
-  language?: string
+  title?: string;
+  description?: string;
+  language?: string;
   robots?: {
-    index?: boolean
-  }
+    index?: boolean;
+  };
   icons?: {
-    icon?: string
-  }
+    icon?: string;
+  };
   openGraph?: {
-    image?: string
-  }
+    image?: string;
+  };
   analytics?: {
-    googleAnalyticsId?: string
-  }
+    googleAnalyticsId?: string;
+  };
   customScripts?: {
-    headStart?: string
-    headEnd?: string
-    bodyStart?: string
-    bodyEnd?: string
-  }
+    headStart?: string;
+    headEnd?: string;
+    bodyStart?: string;
+    bodyEnd?: string;
+  };
   accessibility?: {
-    addBypassLinks?: boolean
-  }
-}
+    addBypassLinks?: boolean;
+  };
+};
 
 /** Applies /.figma/make/site.json to the generated document shell. */
 function figmaSiteConfiguration(config: FigmaSiteConfiguration): Plugin {
   function sanitizeHtmlValue(value: string | undefined): string {
-    return value?.replace(/[^a-zA-Z0-9_-]/g, '') || ''
-  }
-  function escapeHtmlText(value: string): string {
-    return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-  }
-  function replaceHtmlCommentSlot(html: string, slotName: string, content: string): string {
-    return html.replace(`<!-- ${slotName} -->`, content)
+    return value?.replace(/[^a-zA-Z0-9_-]/g, "") || "";
   }
 
-  const title = config.title ?? "Figma Make App"
-  const description = config.description ?? ''
+  function escapeHtmlText(value: string): string {
+    return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  function replaceHtmlCommentSlot(html: string, slotName: string, content: string): string {
+    return html.replace(`<!-- ${slotName} -->`, content);
+  }
+
+  const title = config.title ?? "Figma Make App";
+  const description = config.description ?? "";
+
   // Imported HTML keeps its own favicon. New Makes use PNG because Google Search does not
   // support SVG favicons, even though browsers do.
-  const favicon = config.icons?.icon ?? '/favicon.png'
-  const socialImage = config.openGraph?.image ?? ''
-  const language = sanitizeHtmlValue(config.language) || 'en'
-  const googleAnalyticsId = sanitizeHtmlValue(config.analytics?.googleAnalyticsId)
-  const headStart = config.customScripts?.headStart ?? ''
-  const headEnd = config.customScripts?.headEnd ?? ''
-  const bodyStart = config.customScripts?.bodyStart ?? ''
-  const bodyEnd = config.customScripts?.bodyEnd ?? ''
-  const robotsTxt = config.robots?.index === false ? 'User-agent: *\nDisallow: /\n' : ''
+  const favicon = config.icons?.icon ?? "/favicon.png";
+  const socialImage = config.openGraph?.image ?? "";
+  const language = sanitizeHtmlValue(config.language) || "en";
+  const googleAnalyticsId = sanitizeHtmlValue(config.analytics?.googleAnalyticsId);
+
+  const headStart = config.customScripts?.headStart ?? "";
+  const headEnd = config.customScripts?.headEnd ?? "";
+  const bodyStart = config.customScripts?.bodyStart ?? "";
+  const bodyEnd = config.customScripts?.bodyEnd ?? "";
+
+  const robotsTxt = config.robots?.index === false ? "User-agent: *\nDisallow: /\n" : "";
 
   return {
-    name: 'figma-site-configuration',
+    name: "figma-site-configuration",
+
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
-        if (!robotsTxt || req.url?.split('?')[0] !== '/robots.txt') return next()
+        if (!robotsTxt || req.url?.split("?")[0] !== "/robots.txt") {
+          return next();
+        }
 
-        res.setHeader('Content-Type', 'text/plain; charset=utf-8')
-        res.end(robotsTxt)
-      })
+        res.setHeader("Content-Type", "text/plain; charset=utf-8");
+        res.end(robotsTxt);
+      });
     },
+
     generateBundle() {
-      if (!robotsTxt) return
+      if (!robotsTxt) return;
 
       this.emitFile({
-        type: 'asset',
-        fileName: 'robots.txt',
+        type: "asset",
+        fileName: "robots.txt",
         source: robotsTxt,
-      })
+      });
     },
-    transformIndexHtml: {
-      order: 'pre',
-      handler(html) {
-        let result = html
-        result = replaceHtmlCommentSlot(result, 'figma:lang', language)
-        result = replaceHtmlCommentSlot(result, 'figma:title', escapeHtmlText(title))
-        result = replaceHtmlCommentSlot(result, 'figma:head-start', headStart)
-        result = replaceHtmlCommentSlot(result, 'figma:head-end', headEnd)
-        result = replaceHtmlCommentSlot(result, 'figma:body-start', bodyStart)
-        result = replaceHtmlCommentSlot(result, 'figma:body-end', bodyEnd)
 
-        const tags: HtmlTagDescriptor[] = []
+    transformIndexHtml: {
+      order: "pre",
+
+      handler(html) {
+        let result = html;
+
+        result = replaceHtmlCommentSlot(result, "figma:lang", language);
+        result = replaceHtmlCommentSlot(result, "figma:title", escapeHtmlText(title));
+        result = replaceHtmlCommentSlot(result, "figma:head-start", headStart);
+        result = replaceHtmlCommentSlot(result, "figma:head-end", headEnd);
+        result = replaceHtmlCommentSlot(result, "figma:body-start", bodyStart);
+        result = replaceHtmlCommentSlot(result, "figma:body-end", bodyEnd);
+
+        const tags: HtmlTagDescriptor[] = [];
+
         if (description) {
-          tags.push({ tag: 'meta', attrs: { name: 'description', content: description }, injectTo: 'head' })
+          tags.push({
+            tag: "meta",
+            attrs: {
+              name: "description",
+              content: description,
+            },
+            injectTo: "head",
+          });
         }
+
         if (config.robots?.index === false) {
-          tags.push({ tag: 'meta', attrs: { name: 'robots', content: 'noindex, nofollow' }, injectTo: 'head' })
+          tags.push({
+            tag: "meta",
+            attrs: {
+              name: "robots",
+              content: "noindex, nofollow",
+            },
+            injectTo: "head",
+          });
         }
+
         if (favicon) {
-          tags.push({ tag: 'link', attrs: { rel: 'icon', href: favicon }, injectTo: 'head' })
+          tags.push({
+            tag: "link",
+            attrs: {
+              rel: "icon",
+              href: favicon,
+            },
+            injectTo: "head",
+          });
         }
+
         if (title) {
-          tags.push({ tag: 'meta', attrs: { property: 'og:title', content: title }, injectTo: 'head' })
+          tags.push({
+            tag: "meta",
+            attrs: {
+              property: "og:title",
+              content: title,
+            },
+            injectTo: "head",
+          });
         }
+
         if (description) {
-          tags.push({ tag: 'meta', attrs: { property: 'og:description', content: description }, injectTo: 'head' })
+          tags.push({
+            tag: "meta",
+            attrs: {
+              property: "og:description",
+              content: description,
+            },
+            injectTo: "head",
+          });
         }
+
         if (socialImage) {
           tags.push(
-            { tag: 'meta', attrs: { property: 'og:image', content: socialImage }, injectTo: 'head' },
-            { tag: 'meta', attrs: { name: 'twitter:card', content: 'summary_large_image' }, injectTo: 'head' },
-            { tag: 'meta', attrs: { name: 'twitter:image', content: socialImage }, injectTo: 'head' },
-          )
+            {
+              tag: "meta",
+              attrs: {
+                property: "og:image",
+                content: socialImage,
+              },
+              injectTo: "head",
+            },
+            {
+              tag: "meta",
+              attrs: {
+                name: "twitter:card",
+                content: "summary_large_image",
+              },
+              injectTo: "head",
+            },
+            {
+              tag: "meta",
+              attrs: {
+                name: "twitter:image",
+                content: socialImage,
+              },
+              injectTo: "head",
+            },
+          );
         }
 
         if (googleAnalyticsId) {
           tags.push(
             {
-              tag: 'script',
+              tag: "script",
               attrs: {
                 async: true,
                 src: `https://www.googletagmanager.com/gtag/js?id=${googleAnalyticsId}`,
               },
-              injectTo: 'head',
+              injectTo: "head",
             },
             {
-              tag: 'script',
+              tag: "script",
               children: `
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());
   gtag('config', ${JSON.stringify(googleAnalyticsId)});
 `,
-              injectTo: 'head',
+              injectTo: "head",
             },
-          )
+          );
         }
 
         if (config.accessibility?.addBypassLinks) {
           tags.push(
             {
-              tag: 'style',
+              tag: "style",
               children: `
   .figma-bypass-link {
     position: fixed;
@@ -209,163 +298,179 @@ function figmaSiteConfiguration(config: FigmaSiteConfiguration): Plugin {
     transform: translateY(0);
   }
 `,
-              injectTo: 'head',
+              injectTo: "head",
             },
             {
-              tag: 'a',
-              attrs: { class: 'figma-bypass-link', href: '#root' },
-              children: 'Skip to content',
-              injectTo: 'body-prepend',
+              tag: "a",
+              attrs: {
+                class: "figma-bypass-link",
+                href: "#root",
+              },
+              children: "Skip to content",
+              injectTo: "body-prepend",
             },
-          )
+          );
         }
 
         return {
           html: result,
           tags,
-        }
+        };
       },
     },
-  }
+  };
 }
 
 /**
  * Replay the most recent build error to clients that connect after
- * it was first broadcast. Vite buffers an error payload only while
- * no clients are connected and clears the buffer on the first
- * reconnect (see `bufferedMessage` in `createWebSocketServer`), so
- * if the preview iframe reloads after Vite already delivered an
- * error to a live socket, the new socket misses the payload and
- * the overlay stays hidden even though the build is still broken.
- * We intercept `ws.send` to remember the latest error and replay
- * it on every new connection; the cache clears on a successful
- * `update` or `full-reload` so a stale overlay can't survive a
- * fixed build.
+ * it was first broadcast.
  */
 function figmaErrorOverlayReplay(): Plugin {
   return {
-    name: 'figma-error-overlay-replay',
-    apply: 'serve',
-    configureServer(server) {
-      let lastError: object | null = null
+    name: "figma-error-overlay-replay",
+    apply: "serve",
 
-      const origSend = server.ws.send.bind(server.ws) as (...args: any[]) => void
-      server.ws.send = ((...args: any[]) => {
-        const payload = args[0]
-        if (payload && typeof payload === 'object' && !Array.isArray(payload)) {
-          const typed = payload as { type?: string; err?: { message?: string } }
-          if (typed.type === 'error') {
-            // Missing `?html-proxy` entries (e.g. from pre-restart HTML after
-            // `server.restart()`) are transient lookup misses, not user code errors.
-            const message = typed.err?.message
+    configureServer(server) {
+      let lastError: object | null = null;
+
+      type WsSend = typeof server.ws.send;
+
+      const origSend = server.ws.send.bind(server.ws) as WsSend;
+
+      server.ws.send = ((...args: Parameters<WsSend>) => {
+        const payload = args[0];
+
+        if (payload && typeof payload === "object" && !Array.isArray(payload)) {
+          const typed = payload as {
+            type?: string;
+            err?: {
+              message?: string;
+            };
+          };
+
+          if (typed.type === "error") {
+            const message = typed.err?.message;
+
             if (
-              typeof message === 'string' &&
-              message.startsWith('No matching HTML proxy module found from ') &&
-              message.includes('?html-proxy')
+              typeof message === "string" &&
+              message.startsWith("No matching HTML proxy module found from ") &&
+              message.includes("?html-proxy")
             ) {
-              return
+              return;
             }
-            lastError = payload as object
-          } else if (typed.type === 'update' || typed.type === 'full-reload') {
-            lastError = null
+
+            lastError = payload as object;
+          } else if (typed.type === "update" || typed.type === "full-reload") {
+            lastError = null;
           }
         }
-        return origSend(...args)
-      }) as typeof server.ws.send
 
-      server.ws.on('connection', (socket) => {
+        return origSend(...args);
+      }) as typeof server.ws.send;
+
+      server.ws.on("connection", (socket) => {
         if (lastError !== null) {
-          socket.send(JSON.stringify(lastError))
+          socket.send(JSON.stringify(lastError));
         }
-      })
+      });
     },
-  }
+  };
 }
 
 /**
- * Reload a page whose source changed while it was still connecting to HMR or
- * evaluating its module graph, whose optimized dependencies changed while
- * loading, or whose dev server restarted while connecting.
- * Vite only delivers an update to sockets that are already open, and its
- * client only applies an update to modules whose `import.meta.hot.accept()`
- * has already executed. A preview iframe that fetched its modules before an
- * edit or dep-optimizer reload, but either opened its socket or finished
- * evaluating its module graph (including static imports like react-dom) after
- * Vite broadcast that update, keeps rendering stale or failed modules. Each
- * served HTML page records when it was served; once DOMContentLoaded fires
- * (after deferred module scripts have evaluated), the page reports that time,
- * and the server reloads it if a watched file changed, Vite broadcast an
- * update/full-reload (e.g. "optimized dependencies changed. reloading"), or
- * the dev server restarted since then. If the HMR WebSocket failed to connect
- * (e.g. during a dev-server restart), the client polls until the server is
- * reachable and reloads.
+ * Reload a page whose source changed while it was still connecting to HMR.
  */
 function figmaMissedUpdateReload(): Plugin {
-  const event = 'figma:missed-update-check'
-  const ackEvent = 'figma:missed-update-ack'
-  const servedAtGlobal = '__FIGMA_HTML_SERVED_AT__'
-  const moduleId = 'virtual:figma-missed-update-check'
-  const moduleUrl = '/@figma/missed-update-check.js'
-  const resolvedModuleId = '\0' + moduleId
-  let serverStartedAt = 0
-  let lastChangeAt = 0
+  const event = "figma:missed-update-check";
+  const ackEvent = "figma:missed-update-ack";
+  const servedAtGlobal = "__FIGMA_HTML_SERVED_AT__";
+  const moduleId = "virtual:figma-missed-update-check";
+  const moduleUrl = "/@figma/missed-update-check.js";
+  const resolvedModuleId = "\0" + moduleId;
+
+  let serverStartedAt = 0;
+  let lastChangeAt = 0;
 
   return {
-    name: 'figma-missed-update-reload',
-    apply: 'serve',
+    name: "figma-missed-update-reload",
+    apply: "serve",
+
     configureServer(server) {
-      serverStartedAt = Date.now()
-      server.watcher.on('all', () => {
-        lastChangeAt = Date.now()
-      })
-      const trackBroadcast = (channel: { send: (...args: any[]) => void } | undefined) => {
-        if (!channel) return
-        const origSend = channel.send.bind(channel)
-        channel.send = (...args: any[]) => {
-          const payload = args[0]
-          if (payload && typeof payload === 'object' && !Array.isArray(payload)) {
-            const type = (payload as { type?: string }).type
-            if (type === 'update' || type === 'full-reload') {
-              lastChangeAt = Date.now()
+      serverStartedAt = Date.now();
+
+      server.watcher.on("all", () => {
+        lastChangeAt = Date.now();
+      });
+
+      type HmrSend = typeof server.ws.send;
+
+      const trackBroadcast = (channel: { send: HmrSend } | undefined) => {
+        if (!channel) return;
+
+        const origSend = channel.send.bind(channel) as HmrSend;
+
+        channel.send = ((...args: Parameters<HmrSend>) => {
+          const payload = args[0];
+
+          if (payload && typeof payload === "object" && !Array.isArray(payload)) {
+            const type = (payload as { type?: string }).type;
+
+            if (type === "update" || type === "full-reload") {
+              lastChangeAt = Date.now();
             }
           }
-          return origSend(...args)
+
+          return origSend(...args);
+        }) as HmrSend;
+      };
+
+      trackBroadcast(server.ws);
+
+      const clientHot = (
+        server as {
+          environments?: {
+            client?: {
+              hot?: {
+                send: HmrSend;
+              };
+            };
+          };
         }
-      }
-      trackBroadcast(server.ws)
-      const clientHot = (server as { environments?: { client?: { hot?: { send: (...args: any[]) => void } } } })
-        .environments?.client?.hot
+      ).environments?.client?.hot;
+
       if (clientHot && clientHot !== server.ws) {
-        trackBroadcast(clientHot)
+        trackBroadcast(clientHot);
       }
+
       server.ws.on(event, (data: unknown, client) => {
-        const servedAt = (data as { servedAt?: unknown } | null)?.servedAt
-        if (typeof servedAt !== 'number') return
+        const servedAt = (
+          data as {
+            servedAt?: unknown;
+          } | null
+        )?.servedAt;
+
+        if (typeof servedAt !== "number") return;
+
         if (lastChangeAt >= servedAt || servedAt < serverStartedAt) {
-          client.send({ type: 'full-reload', path: '*' })
+          client.send({
+            type: "full-reload",
+            path: "*",
+          });
         } else {
-          client.send(ackEvent, {})
+          client.send(ackEvent, {});
         }
-      })
+      });
     },
+
     resolveId(id) {
-      const cleanId = id.split('?')[0]
-      return cleanId === moduleUrl || cleanId === moduleId ? resolvedModuleId : undefined
+      const cleanId = id.split("?")[0];
+
+      return cleanId === moduleUrl || cleanId === moduleId ? resolvedModuleId : undefined;
     },
+
     load(id) {
-      if (id !== resolvedModuleId) return undefined
-      // Wait for DOMContentLoaded so deferred module scripts (App.tsx and its
-      // static imports) have evaluated and registered import.meta.hot.accept()
-      // before checking for missed edits. Parser-inserted type="module" scripts
-      // run while document.readyState is already 'interactive' (before
-      // DOMContentLoaded), so only treat 'complete' as already loaded, and
-      // listen to 'load' as a fallback if DOMContentLoaded already fired.
-      // Vite's client queues this message if the HMR socket is not open yet.
-      // If Vite's HMR WebSocket gave up connecting (e.g. during a dev-server
-      // restart), hot.send() throws or the server never acknowledges; poll
-      // until the server responds OK and reload, bounded by sessionStorage so
-      // a persistently blocked HMR WebSocket cannot cause an infinite reload
-      // loop.
+      if (id !== resolvedModuleId) return undefined;
+
       return `const servedAt = window[${JSON.stringify(servedAtGlobal)}]
 if (import.meta.hot && typeof servedAt === 'number') {
   const hot = import.meta.hot
@@ -377,70 +482,110 @@ if (import.meta.hot && typeof servedAt === 'number') {
   let reloading = false
   let fallbackTimer = 0
   let pollTimer = 0
+
   const clearTimers = () => {
     if (fallbackTimer) {
       clearTimeout(fallbackTimer)
       fallbackTimer = 0
     }
+
     if (pollTimer) {
       clearTimeout(pollTimer)
       pollTimer = 0
     }
   }
+
   const settle = () => {
     settled = true
     clearTimers()
   }
+
   const clearReloadState = () => {
     try {
       sessionStorage.removeItem(reloadStateKey)
-    } catch {}
+    } catch {
+      // Session storage may be unavailable in restricted browser contexts.
+    }
   }
+
   const readReloadCount = () => {
     let raw
+
     try {
       raw = sessionStorage.getItem(reloadStateKey)
     } catch {
       return null
     }
+
     if (!raw) return 0
+
     try {
       const parsed = JSON.parse(raw)
       const count = Number.isFinite(parsed?.count) && parsed.count >= 0 ? parsed.count : 0
       const lastAt = Number.isFinite(parsed?.lastAt) ? parsed.lastAt : 0
+
       return Date.now() - lastAt >= cooldownMs ? 0 : count
     } catch {
       return 0
     }
   }
+
   const recordReload = (count) => {
     try {
-      sessionStorage.setItem(reloadStateKey, JSON.stringify({ count: count + 1, lastAt: Date.now() }))
+      sessionStorage.setItem(
+        reloadStateKey,
+        JSON.stringify({
+          count: count + 1,
+          lastAt: Date.now()
+        })
+      )
+
       return true
     } catch {
       return false
     }
   }
+
   const reloadWhenReachable = () => {
     if (settled || reloading) return
+
     reloading = true
     clearTimers()
+
     const reloadCount = readReloadCount()
+
     if (reloadCount === null || reloadCount >= maxReloads) {
       settle()
       return
     }
-    const backoffMs = reloadCount === 0 ? 0 : Math.min(2_000 * 2 ** (reloadCount - 1), 16_000)
+
+    const backoffMs =
+      reloadCount === 0
+        ? 0
+        : Math.min(2_000 * 2 ** (reloadCount - 1), 16_000)
+
     let attempts = 0
+
     const poll = () => {
       if (settled || attempts >= 30) return
+
       attempts += 1
-      const init = typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
-        ? { cache: 'no-store', signal: AbortSignal.timeout(fetchTimeoutMs) }
-        : { cache: 'no-store' }
+
+      const init =
+        typeof AbortSignal !== 'undefined' &&
+        typeof AbortSignal.timeout === 'function'
+          ? {
+              cache: 'no-store',
+              signal: AbortSignal.timeout(fetchTimeoutMs)
+            }
+          : {
+              cache: 'no-store'
+            }
+
       fetch(location.href, init)
         .then((res) => {
           if (settled) return
+
           if (res.ok) {
             if (recordReload(reloadCount)) {
               settle()
@@ -458,27 +603,34 @@ if (import.meta.hot && typeof servedAt === 'number') {
           }
         })
     }
+
     if (backoffMs > 0) {
       pollTimer = setTimeout(poll, backoffMs)
     } else {
       poll()
     }
   }
+
   hot.on(${JSON.stringify(ackEvent)}, () => {
     clearReloadState()
     settle()
   })
+
   hot.on('vite:beforeFullReload', settle)
+
   const send = () => {
     if (settled) return
+
     try {
       hot.send(${JSON.stringify(event)}, { servedAt })
     } catch {
       reloadWhenReachable()
       return
     }
+
     fallbackTimer = setTimeout(reloadWhenReachable, 3_000)
   }
+
   if (document.readyState === 'complete') {
     send()
   } else {
@@ -487,119 +639,140 @@ if (import.meta.hot && typeof servedAt === 'number') {
       window.removeEventListener('load', onReady)
       send()
     }
-    document.addEventListener('DOMContentLoaded', onReady, { once: true })
-    window.addEventListener('load', onReady, { once: true })
+
+    document.addEventListener('DOMContentLoaded', onReady, {
+      once: true
+    })
+
+    window.addEventListener('load', onReady, {
+      once: true
+    })
   }
 }
-`
+`;
     },
+
     transformIndexHtml: {
-      // Load the check module by stable URL instead of an inline module script
-      // so Vite does not emit an ephemeral `?html-proxy` URL that returns 500
-      // when a pre-restart HTML page requests it after `server.restart()`.
-      order: 'pre',
+      order: "pre",
+
       handler() {
         return [
           {
-            tag: 'script',
+            tag: "script",
             children: `window[${JSON.stringify(servedAtGlobal)}] = ${Date.now()}`,
-            injectTo: 'head-prepend',
+            injectTo: "head-prepend",
           },
           {
-            tag: 'script',
-            attrs: { type: 'module', src: moduleUrl },
-            injectTo: 'head',
+            tag: "script",
+            attrs: {
+              type: "module",
+              src: moduleUrl,
+            },
+            injectTo: "head",
           },
-        ]
+        ];
       },
     },
-  }
+  };
 }
 
 /**
  * Reload when a module that previously defined a React Refresh boundary stops
- * defining one. This happens when an agent moves a component into a new file
- * and replaces the old module with a re-export:
- *
- *   export { default } from './app/App'
- *
- * Vite otherwise accepts the update using the previous module's HMR boundary,
- * but the re-export-only transform no longer registers a replacement for the
- * mounted component family. React reports a successful refresh while leaving
- * the old tree mounted until the page is reloaded.
+ * defining one.
  */
 function figmaReactRefreshBoundaryFallback(): Plugin {
-  type ModuleNode = import('vite').ModuleNode
-  const hadRefreshBoundary = new Map<string, boolean>()
-  const lostRefreshBoundaries = new Set<string>()
-  let sendFullReload: (() => void) | null = null
+  type ModuleNode = import("vite").ModuleNode;
+
+  const hadRefreshBoundary = new Map<string, boolean>();
+  const lostRefreshBoundaries = new Set<string>();
+
+  let sendFullReload: (() => void) | null = null;
 
   return {
-    name: 'figma-react-refresh-boundary-fallback',
-    apply: 'serve',
-    enforce: 'post',
+    name: "figma-react-refresh-boundary-fallback",
+    apply: "serve",
+    enforce: "post",
+
     configureServer(server) {
-      sendFullReload = () => server.ws.send({ type: 'full-reload', path: '*' })
+      sendFullReload = () =>
+        server.ws.send({
+          type: "full-reload",
+          path: "*",
+        });
     },
+
     handleHotUpdate({ modules, server, timestamp }) {
-      if (lostRefreshBoundaries.size === 0) return
+      if (lostRefreshBoundaries.size === 0) return;
 
-      const visited = new Set<ModuleNode>()
-      const pending = [...modules]
+      const visited = new Set<ModuleNode>();
+      const pending = [...modules];
+
       while (pending.length > 0) {
-        const current = pending.pop()
-        if (!current || visited.has(current)) continue
-        visited.add(current)
+        const current = pending.pop();
 
-        const moduleId = current.id?.split('?')[0]
+        if (!current || visited.has(current)) continue;
+
+        visited.add(current);
+
+        const moduleId = current.id?.split("?")[0];
+
         if (moduleId && lostRefreshBoundaries.has(moduleId)) {
-          const invalidated = new Set<ModuleNode>()
+          const invalidated = new Set<ModuleNode>();
+
           for (const updatedModule of modules) {
-            server.moduleGraph.invalidateModule(updatedModule, invalidated, timestamp, true)
+            server.moduleGraph.invalidateModule(updatedModule, invalidated, timestamp, true);
           }
-          sendFullReload?.()
-          return []
+
+          sendFullReload?.();
+
+          return [];
         }
 
-        pending.push(...current.importers)
+        pending.push(...current.importers);
       }
     },
+
     transform(code, id) {
-      if (!/\.[jt]sx?(?:\?|$)/.test(id) || id.includes('/node_modules/')) return null
-
-      const moduleId = id.split('?')[0] ?? id
-      const hasRefreshBoundary = code.includes('registerExportsForReactRefresh')
-      const previousHadRefreshBoundary = hadRefreshBoundary.get(moduleId)
-      hadRefreshBoundary.set(moduleId, hasRefreshBoundary)
-
-      if (hasRefreshBoundary) lostRefreshBoundaries.delete(moduleId)
-      if (previousHadRefreshBoundary && !hasRefreshBoundary) {
-        lostRefreshBoundaries.add(moduleId)
-        queueMicrotask(() => sendFullReload?.())
+      if (!/\.[jt]sx?(?:\?|$)/.test(id) || id.includes("/node_modules/")) {
+        return null;
       }
 
-      return null
+      const moduleId = id.split("?")[0] ?? id;
+      const hasRefreshBoundary = code.includes("registerExportsForReactRefresh");
+
+      const previousHadRefreshBoundary = hadRefreshBoundary.get(moduleId);
+
+      hadRefreshBoundary.set(moduleId, hasRefreshBoundary);
+
+      if (hasRefreshBoundary) {
+        lostRefreshBoundaries.delete(moduleId);
+      }
+
+      if (previousHadRefreshBoundary && !hasRefreshBoundary) {
+        lostRefreshBoundaries.add(moduleId);
+
+        queueMicrotask(() => sendFullReload?.());
+      }
+
+      return null;
     },
-  }
+  };
 }
 
 /**
- * Serves a blank render-target page at /.figma/make/kit.html that
- * the Figma preview script drives directly. The page exposes a
- * registry of every file matching `storiesGlob` on
- * window.__FIGMA__.stories so the design surface can dynamically
- * import + mount each entry into its own grid view.
- *
- * Dev-only: `apply: 'serve'` gates the plugin to `vite dev`. Prod
- * builds (`vite build`) skip it entirely so the route doesn't leak
- * into shipped bundles.
+ * Serves a blank render-target page at /.figma/make/kit.html.
  */
 function figmaMakeKitPlugin(options: { storiesGlob: string | string[] }): Plugin {
-  const storiesGlob = Array.isArray(options.storiesGlob) ? options.storiesGlob : [options.storiesGlob]
-  const ROUTE = '/.figma/make/kit.html'
-  const VIRTUAL_ID = 'virtual:figma-stories'
-  const RESOLVED_ID = '\0' + VIRTUAL_ID
-  const STORIES_MODULE = `export const stories = import.meta.glob(${JSON.stringify(storiesGlob)})`
+  const storiesGlob = Array.isArray(options.storiesGlob)
+    ? options.storiesGlob
+    : [options.storiesGlob];
+
+  const ROUTE = "/.figma/make/kit.html";
+  const VIRTUAL_ID = "virtual:figma-stories";
+  const RESOLVED_ID = "\0" + VIRTUAL_ID;
+
+  const STORIES_MODULE = `export const stories = import.meta.glob(${JSON.stringify(storiesGlob)})`;
+
   const HTML_BOOTSTRAP = `<!doctype html>
 <html lang="en">
 <head>
@@ -614,393 +787,560 @@ function figmaMakeKitPlugin(options: { storiesGlob: string | string[] }): Plugin
   window.dispatchEvent(new CustomEvent('figma.ready'))
 </script>
 </body>
-</html>`
+</html>`;
 
   return {
-    name: 'figma-make-kit',
-    apply: 'serve',
+    name: "figma-make-kit",
+    apply: "serve",
+
     resolveId(id) {
-      if (id === VIRTUAL_ID) return RESOLVED_ID
-      return null
+      if (id === VIRTUAL_ID) return RESOLVED_ID;
+      return null;
     },
+
     load(id) {
-      if (id !== RESOLVED_ID) return null
-      return STORIES_MODULE
+      if (id !== RESOLVED_ID) return null;
+      return STORIES_MODULE;
     },
+
     configureServer(server) {
       server.middlewares.use(async (req, res, next) => {
-        const url = req.url || ''
-        if (url.split('?')[0] !== ROUTE) return next()
+        const url = req.url || "";
+
+        if (url.split("?")[0] !== ROUTE) {
+          return next();
+        }
 
         try {
-          res.setHeader('Content-Type', 'text/html')
-          res.end(await server.transformIndexHtml(url, HTML_BOOTSTRAP))
+          res.setHeader("Content-Type", "text/html");
+
+          res.end(await server.transformIndexHtml(url, HTML_BOOTSTRAP));
         } catch (err) {
-          next(err as Error)
+          next(err as Error);
         }
-      })
+      });
     },
-  }
+  };
 }
 
 /**
- * Reports the sources of dependencies linked from outside node_modules (pnpm
- * or npm workspaces, `file:`, `link:`) under `node_modules/<name>/`, the way
- * installed packages appear in sourcemaps. Vite otherwise reports their real
- * path, such as `libraries/<name>/`.
+ * Reports the sources of dependencies linked from outside node_modules.
  */
 function figmaLinkedPackageSourcemaps(): Plugin {
-  const packageJson = JSON.parse(fs.readFileSync(path.resolve(__dirname, 'package.json'), 'utf8'))
-  const linkedPackages = Object.keys({ ...packageJson.dependencies, ...packageJson.devDependencies }).flatMap((name) => {
-    const installedDir = path.resolve(__dirname, 'node_modules', name)
+  const rootDir = import.meta.dirname;
+
+  const packageJson = JSON.parse(fs.readFileSync(path.resolve(rootDir, "package.json"), "utf8"));
+
+  const linkedPackages = Object.keys({
+    ...packageJson.dependencies,
+    ...packageJson.devDependencies,
+  }).flatMap((name) => {
+    const installedDir = path.resolve(rootDir, "node_modules", name);
+
     try {
-      const realDir = fs.realpathSync(installedDir)
-      return realDir.split(path.sep).includes('node_modules') ? [] : [{ installedDir, realDir }]
+      const realDir = fs.realpathSync(installedDir);
+
+      return realDir.split(path.sep).includes("node_modules")
+        ? []
+        : [
+            {
+              installedDir,
+              realDir,
+            },
+          ];
     } catch {
-      return []
+      return [];
     }
-  })
-  const sourceMappingUrl = /\/\/# sourceMappingURL=(\S+)\s*$/
+  });
+
+  const sourceMappingUrl = /\/\/# sourceMappingURL=(\S+)\s*$/;
 
   function installedPath(file: string) {
-    const linked = linkedPackages.find(({ realDir }) => file.startsWith(realDir + path.sep))
-    return linked && path.join(linked.installedDir, path.relative(linked.realDir, file))
+    const linked = linkedPackages.find(({ realDir }) => file.startsWith(realDir + path.sep));
+
+    return linked && path.join(linked.installedDir, path.relative(linked.realDir, file));
   }
+
   function readSourceMap(file: string, code: string) {
-    const url = sourceMappingUrl.exec(code)?.[1]
+    const url = sourceMappingUrl.exec(code)?.[1];
+
     try {
-      if (url?.startsWith('data:')) {
-        return { map: JSON.parse(Buffer.from(url.split(',')[1], 'base64').toString()), mapDir: path.dirname(file) }
+      if (url?.startsWith("data:")) {
+        return {
+          map: JSON.parse(Buffer.from(url.split(",")[1], "base64").toString()),
+          mapDir: path.dirname(file),
+        };
       }
+
       if (url) {
-        const mapFile = path.resolve(path.dirname(file), url)
-        return { map: JSON.parse(fs.readFileSync(mapFile, 'utf8')), mapDir: path.dirname(mapFile) }
+        const mapFile = path.resolve(path.dirname(file), url);
+
+        return {
+          map: JSON.parse(fs.readFileSync(mapFile, "utf8")),
+          mapDir: path.dirname(mapFile),
+        };
       }
-    } catch {}
-    // Without a usable input map, map every line to itself.
-    const mappings = code.split('\n').map((_, i) => (i ? 'AACA' : 'AAAA'))
-    const map = { version: 3, sources: [file], sourcesContent: [code], names: [], mappings: mappings.join(';') }
-    return { map, mapDir: path.dirname(file) }
+    } catch {
+      // Invalid or unavailable sourcemaps fall back to a generated map below.
+    }
+
+    const mappings = code.split("\n").map((_, i) => (i ? "AACA" : "AAAA"));
+
+    const map = {
+      version: 3,
+      sources: [file],
+      sourcesContent: [code],
+      names: [],
+      mappings: mappings.join(";"),
+    };
+
+    return {
+      map,
+      mapDir: path.dirname(file),
+    };
   }
 
   return {
-    name: 'figma-linked-package-sourcemaps',
-    enforce: 'pre',
+    name: "figma-linked-package-sourcemaps",
+    enforce: "pre",
+
     load(id) {
       // Leave queried imports such as ?raw and ?url to Vite's own loaders.
-      if (id.includes('?') || !/\.[cm]?[jt]sx?$/.test(id) || !installedPath(id)) return null
+      if (id.includes("?") || !/\.[cm]?[jt]sx?$/.test(id) || !installedPath(id)) {
+        return null;
+      }
 
-      const code = fs.readFileSync(id, 'utf8')
-      const { map, mapDir } = readSourceMap(id, code)
-      const sourceRoot = path.resolve(mapDir, map.sourceRoot ?? '')
+      const code = fs.readFileSync(id, "utf8");
+      const { map, mapDir } = readSourceMap(id, code);
+
+      const sourceRoot = path.resolve(mapDir, map.sourceRoot ?? "");
+
       map.sources = map.sources.map((source: string) => {
-        const original = path.resolve(sourceRoot, source)
-        return installedPath(original) ?? original
-      })
-      delete map.sourceRoot
-      return { code: code.replace(sourceMappingUrl, ''), map }
+        const original = path.resolve(sourceRoot, source);
+
+        return installedPath(original) ?? original;
+      });
+
+      delete map.sourceRoot;
+
+      return {
+        code: code.replace(sourceMappingUrl, ""),
+        map,
+      };
     },
-  }
+  };
 }
 
 /**
- * Reconciles files newly written into `public/` subdirectories when chokidar/inotify
- * misses an `add` event during rapid `mkdir && cp` sequences. Without this, Vite's
- * in-memory `publicFiles` index omits the file and falls through to SPA `index.html`.
+ * Reconciles files newly written into public/ subdirectories.
  */
 function figmaPublicDirSync(): Plugin {
   return {
-    name: 'figma-public-dir-sync',
-    apply: 'serve',
+    name: "figma-public-dir-sync",
+    apply: "serve",
+
     configureServer(server) {
-      const publicDir = server.config.publicDir
-      if (!publicDir) return
-      const resolvedPublicDir = path.resolve(publicDir)
-      const base = server.config.base || '/'
-      const seenFiles = new Set<string>()
-      const inFlightSyncs = new Map<string, Promise<void>>()
+      const publicDir = server.config.publicDir;
+
+      if (!publicDir) return;
+
+      const resolvedPublicDir = path.resolve(publicDir);
+      const base = server.config.base || "/";
+
+      const seenFiles = new Set<string>();
+      const inFlightSyncs = new Map<string, Promise<void>>();
 
       function seedExisting(dir: string) {
         try {
-          for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-            const full = path.join(dir, entry.name)
+          for (const entry of fs.readdirSync(dir, {
+            withFileTypes: true,
+          })) {
+            const full = path.join(dir, entry.name);
+
             if (entry.isDirectory()) {
-              seedExisting(full)
+              seedExisting(full);
             } else if (entry.isFile()) {
-              seenFiles.add(full)
+              seenFiles.add(full);
             }
           }
-        } catch {}
+        } catch {
+          // Ignore inaccessible directories during initial scanning.
+        }
       }
-      seedExisting(resolvedPublicDir)
+
+      seedExisting(resolvedPublicDir);
 
       const onAdd = (file: string) => {
-        const resolved = path.resolve(file)
+        const resolved = path.resolve(file);
+
         if (resolved.startsWith(resolvedPublicDir + path.sep)) {
-          seenFiles.add(resolved)
+          seenFiles.add(resolved);
         }
-      }
-      server.watcher.on('add', onAdd)
-      server.watcher.on('unlink', (file: string) => {
-        seenFiles.delete(path.resolve(file))
-      })
+      };
+
+      server.watcher.on("add", onAdd);
+
+      server.watcher.on("unlink", (file: string) => {
+        seenFiles.delete(path.resolve(file));
+      });
 
       server.middlewares.use(async (req, _res, next) => {
-        if (req.method !== 'GET' && req.method !== 'HEAD') return next()
-        const rawUrl = req.url?.split('?')[0]
-        if (!rawUrl || !rawUrl.startsWith(base)) return next()
-        let relPath: string
-        try {
-          relPath = decodeURIComponent(rawUrl.slice(base.length))
-        } catch {
-          return next()
+        if (req.method !== "GET" && req.method !== "HEAD") {
+          return next();
         }
-        if (!relPath || relPath.endsWith('/')) return next()
-        const candidate = path.resolve(resolvedPublicDir, relPath)
-        if (!candidate.startsWith(resolvedPublicDir + path.sep)) return next()
-        if (seenFiles.has(candidate)) return next()
+
+        const rawUrl = req.url?.split("?")[0];
+
+        if (!rawUrl || !rawUrl.startsWith(base)) {
+          return next();
+        }
+
+        let relPath: string;
+
+        try {
+          relPath = decodeURIComponent(rawUrl.slice(base.length));
+        } catch {
+          return next();
+        }
+
+        if (!relPath || relPath.endsWith("/")) {
+          return next();
+        }
+
+        const candidate = path.resolve(resolvedPublicDir, relPath);
+
+        if (!candidate.startsWith(resolvedPublicDir + path.sep)) {
+          return next();
+        }
+
+        if (seenFiles.has(candidate)) {
+          return next();
+        }
 
         try {
           if (fs.statSync(candidate).isFile()) {
-            let sync = inFlightSyncs.get(candidate)
+            let sync = inFlightSyncs.get(candidate);
+
             if (!sync) {
-              // Invoke watcher `add` listeners directly and await their promises so
-              // Vite's async onFileAddUnlink finishes updating publicFiles before
-              // servePublicMiddleware runs, and only cache in seenFiles afterward.
-              const listeners = server.watcher
-                .listeners('add')
-                .filter((fn) => fn !== onAdd)
+              // Invoke watcher add listeners directly and await their promises.
+              const listeners = server.watcher.listeners("add").filter((fn) => fn !== onAdd);
+
               sync = Promise.allSettled(
-                listeners.map((fn) =>
-                  (fn as (file: string) => unknown)(candidate),
-                ),
+                listeners.map((fn) => (fn as (file: string) => unknown)(candidate)),
               )
                 .then(() => {
-                  seenFiles.add(candidate)
+                  seenFiles.add(candidate);
                 })
                 .finally(() => {
-                  inFlightSyncs.delete(candidate)
-                })
-              inFlightSyncs.set(candidate, sync)
+                  inFlightSyncs.delete(candidate);
+                });
+
+              inFlightSyncs.set(candidate, sync);
             }
-            await sync
+
+            await sync;
           }
-        } catch {}
-        next()
-      })
+        } catch {
+          // The requested public file may have disappeared during synchronization.
+        }
+
+        next();
+      });
     },
-  }
+  };
 }
 
 /**
- * Reload the dev preview once a same-origin `<script type="module">` fails to
- * load (for example after a transient proxy 500/503 on `/@react-refresh` or
- * `/index.html?html-proxy`), which otherwise leaves `<div id="root"></div>`
- * permanently blank. Defers briefly so genuine Vite compile errors can mount
- * `<vite-error-overlay>` instead of reloading, and caps retries via
- * `sessionStorage`.
+ * Reload the dev preview once a same-origin module script fails to load.
  */
 function figmaModuleLoadRetry(): Plugin {
-  const storageKey = '__figma_module_load_retry__'
-  const maxRetries = 2
-  const delayMs = 500
+  const storageKey = "__figma_module_load_retry__";
+  const maxRetries = 2;
+  const delayMs = 500;
+
   const script = `(() => {
   let timer = 0
   let failed = false
+
   const isSameOriginModuleScript = (target) => {
     if (!target || target.tagName !== 'SCRIPT' || target.type !== 'module') return false
     if (!target.src) return true
+
     try {
       return new URL(target.src, location.href).origin === location.origin
     } catch {
       return false
     }
   }
+
   window.addEventListener('load', () => {
     if (failed) return
+
     try {
       sessionStorage.removeItem(${JSON.stringify(storageKey)})
-    } catch {}
+    } catch {
+      // Session storage may be unavailable.
+    }
   }, { once: true })
+
   window.addEventListener('error', (event) => {
     if (!isSameOriginModuleScript(event.target)) return
+
     failed = true
+
     if (timer) return
+
     timer = setTimeout(() => {
       timer = 0
+
       if (document.querySelector('vite-error-overlay')) return
+
       try {
         const count = Number(sessionStorage.getItem(${JSON.stringify(storageKey)})) || 0
+
         if (count >= ${maxRetries}) return
-        sessionStorage.setItem(${JSON.stringify(storageKey)}, String(count + 1))
+
+        sessionStorage.setItem(
+          ${JSON.stringify(storageKey)},
+          String(count + 1)
+        )
+
         location.reload()
-      } catch {}
+      } catch {
+        // Retry state cannot be persisted in this browser context.
+      }
     }, ${delayMs})
   }, true)
-})()`
+})()`;
 
   return {
-    name: 'figma-module-load-retry',
-    apply: 'serve',
+    name: "figma-module-load-retry",
+    apply: "serve",
+
     transformIndexHtml: {
-      order: 'pre',
+      order: "pre",
+
       handler(html) {
-        const headMatch = /<head\b[^>]*>([\s\S]*?)<\/head>/i.exec(html)
+        const headMatch = /<head\b[^>]*>([\s\S]*?)<\/head>/i.exec(html);
+
         if (headMatch) {
-          const headOpenEnd = headMatch.index + headMatch[0].indexOf('>') + 1
-          const headContent = headMatch[1]
-          const tokenRe = /<!--[\s\S]*?-->|(<meta\b[^>]*\bcharset\s*=[^>]*>)/gi
-          let match: RegExpExecArray | null
+          const headOpenEnd = headMatch.index + headMatch[0].indexOf(">") + 1;
+
+          const headContent = headMatch[1];
+
+          const tokenRe = /<!--[\s\S]*?-->|(<meta\b[^>]*\bcharset\s*=[^>]*>)/gi;
+
+          let match: RegExpExecArray | null;
+
           while ((match = tokenRe.exec(headContent)) !== null) {
             if (match[1]) {
-              const insertAt = headOpenEnd + match.index + match[0].length
-              return `${html.slice(0, insertAt)}\n    <script>${script}</script>${html.slice(insertAt)}`
+              const insertAt = headOpenEnd + match.index + match[0].length;
+
+              return (
+                `${html.slice(0, insertAt)}\n` +
+                `    <script>${script}</script>` +
+                html.slice(insertAt)
+              );
             }
           }
         }
+
         return [
           {
-            tag: 'script',
+            tag: "script",
             children: script,
-            injectTo: 'head-prepend',
+            injectTo: "head-prepend",
           },
-        ]
+        ];
       },
     },
-  }
+  };
 }
 
 /**
  * Restarts Vite when project dependencies finish installing or updating.
- * Vite 8's native resolver caches negative package lookups when source files
- * import a package before `pnpm add` / `pnpm install` completes, and atomically
- * replacing `pnpm-lock.yaml` does not invalidate that cache — leaving
- * `/src/App.tsx` stuck returning HTTP 500 forever until the dev server restarts.
- *
- * Only lockfile updates trigger a restart so editing `package.json` before
- * package installation finishes linking `node_modules` cannot restart Vite
- * prematurely and repopulate the negative import cache.
  */
 function figmaDependencyInstallReload(): Plugin {
   return {
-    name: 'figma-dependency-install-reload',
-    apply: 'serve',
+    name: "figma-dependency-install-reload",
+    apply: "serve",
+
     configureServer(server) {
-      const rootDir = path.resolve(server.config.root)
-      const packageJsonPath = path.join(rootDir, 'package.json')
+      const rootDir = path.resolve(server.config.root);
+
+      const packageJsonPath = path.join(rootDir, "package.json");
+
       const lockFiles = new Set([
-        path.join(rootDir, 'pnpm-lock.yaml'),
-        path.join(rootDir, 'package-lock.json'),
-        path.join(rootDir, 'yarn.lock'),
-        path.join(rootDir, 'bun.lock'),
-        path.join(rootDir, 'bun.lockb'),
-      ])
+        path.join(rootDir, "pnpm-lock.yaml"),
+        path.join(rootDir, "package-lock.json"),
+        path.join(rootDir, "yarn.lock"),
+        path.join(rootDir, "bun.lock"),
+        path.join(rootDir, "bun.lockb"),
+      ]);
 
       function readDepsFingerprint(): string | null {
         try {
-          const pkg = JSON.parse(fs.readFileSync(packageJsonPath, 'utf8')) as Record<string, unknown>
+          const pkg = JSON.parse(fs.readFileSync(packageJsonPath, "utf8")) as Record<
+            string,
+            unknown
+          >;
+
           return JSON.stringify({
             dependencies: pkg.dependencies ?? null,
             devDependencies: pkg.devDependencies ?? null,
             optionalDependencies: pkg.optionalDependencies ?? null,
             peerDependencies: pkg.peerDependencies ?? null,
-          })
+          });
         } catch {
-          return null
+          return null;
         }
       }
 
       function readLockfileContents(file: string): string | null {
         try {
-          return fs.readFileSync(file, 'base64')
+          return fs.readFileSync(file, "base64");
         } catch {
-          return null
+          return null;
         }
       }
 
-      let lastDepsFingerprint = readDepsFingerprint()
-      const lastLockfileContents = new Map<string, string | null>()
-      for (const lockFile of lockFiles) {
-        lastLockfileContents.set(lockFile, readLockfileContents(lockFile))
-      }
-      let hasResolveError = false
-      let closed = false
-      let restarting = false
-      let restartTimer: ReturnType<typeof setTimeout> | null = null
+      let lastDepsFingerprint = readDepsFingerprint();
 
-      const trackErrors = (channel: { send: (...args: any[]) => void } | undefined) => {
-        if (!channel) return
-        const origSend = channel.send.bind(channel)
-        channel.send = (...args: any[]) => {
-          const payload = args[0]
-          if (payload && typeof payload === 'object' && !Array.isArray(payload)) {
-            const typed = payload as { type?: string; err?: { message?: string } }
+      const lastLockfileContents = new Map<string, string | null>();
+
+      for (const lockFile of lockFiles) {
+        lastLockfileContents.set(lockFile, readLockfileContents(lockFile));
+      }
+
+      let hasResolveError = false;
+      let closed = false;
+      let restarting = false;
+
+      let restartTimer: ReturnType<typeof setTimeout> | null = null;
+
+      type HmrSend = typeof server.ws.send;
+
+      const trackErrors = (channel: { send: HmrSend } | undefined) => {
+        if (!channel) return;
+
+        const origSend = channel.send.bind(channel) as HmrSend;
+
+        channel.send = ((...args: Parameters<HmrSend>) => {
+          const payload = args[0];
+
+          if (payload && typeof payload === "object" && !Array.isArray(payload)) {
+            const typed = payload as {
+              type?: string;
+              err?: {
+                message?: string;
+              };
+            };
+
             if (
-              typed.type === 'error' &&
-              typeof typed.err?.message === 'string' &&
-              typed.err.message.includes('Failed to resolve import')
+              typed.type === "error" &&
+              typeof typed.err?.message === "string" &&
+              typed.err.message.includes("Failed to resolve import")
             ) {
-              hasResolveError = true
+              hasResolveError = true;
             }
           }
-          return origSend(...args)
+
+          return origSend(...args);
+        }) as HmrSend;
+      };
+
+      trackErrors(server.ws);
+
+      const clientHot = (
+        server as {
+          environments?: {
+            client?: {
+              hot?: {
+                send: HmrSend;
+              };
+            };
+          };
         }
-      }
-      trackErrors(server.ws)
-      const clientHot = (server as { environments?: { client?: { hot?: { send: (...args: any[]) => void } } } })
-        .environments?.client?.hot
+      ).environments?.client?.hot;
+
       if (clientHot && clientHot !== server.ws) {
-        trackErrors(clientHot)
+        trackErrors(clientHot);
       }
 
-      server.httpServer?.once('close', () => {
-        closed = true
+      server.httpServer?.once("close", () => {
+        closed = true;
+
         if (restartTimer) {
-          clearTimeout(restartTimer)
-          restartTimer = null
+          clearTimeout(restartTimer);
+          restartTimer = null;
         }
-      })
+      });
 
-      server.watcher.on('all', (event, file) => {
-        if (closed || (event !== 'add' && event !== 'change')) return
-        const resolved = path.resolve(file)
-        if (!lockFiles.has(resolved)) return
+      server.watcher.on("all", (event, file) => {
+        if (closed || (event !== "add" && event !== "change")) {
+          return;
+        }
 
-        const nextFingerprint = readDepsFingerprint()
-        const depsChanged = nextFingerprint !== null && nextFingerprint !== lastDepsFingerprint
-        const nextLockfileContents = readLockfileContents(resolved)
+        const resolved = path.resolve(file);
+
+        if (!lockFiles.has(resolved)) return;
+
+        const nextFingerprint = readDepsFingerprint();
+
+        const depsChanged = nextFingerprint !== null && nextFingerprint !== lastDepsFingerprint;
+
+        const nextLockfileContents = readLockfileContents(resolved);
+
         const lockfileChanged =
-          nextLockfileContents !== null && nextLockfileContents !== lastLockfileContents.get(resolved)
-        if (!depsChanged && !lockfileChanged && !hasResolveError) return
+          nextLockfileContents !== null &&
+          nextLockfileContents !== lastLockfileContents.get(resolved);
 
-        if (restartTimer) clearTimeout(restartTimer)
+        if (!depsChanged && !lockfileChanged && !hasResolveError) {
+          return;
+        }
+
+        if (restartTimer) {
+          clearTimeout(restartTimer);
+        }
+
         restartTimer = setTimeout(() => {
-          restartTimer = null
-          if (closed || restarting) return
-          restarting = true
+          restartTimer = null;
+
+          if (closed || restarting) return;
+
+          restarting = true;
+
           void server
             .restart()
             .then(
               () => {
-                const latestDeps = readDepsFingerprint()
+                const latestDeps = readDepsFingerprint();
+
                 if (latestDeps !== null) {
-                  lastDepsFingerprint = latestDeps
+                  lastDepsFingerprint = latestDeps;
                 }
-                lastLockfileContents.set(resolved, readLockfileContents(resolved))
-                hasResolveError = false
+
+                lastLockfileContents.set(resolved, readLockfileContents(resolved));
+
+                hasResolveError = false;
               },
+
               (err) => {
                 server.config.logger?.error(
-                  `[figma-dependency-install-reload] Failed to restart Vite: ${err instanceof Error ? err.message : String(err)}`,
-                  { error: err instanceof Error ? err : undefined },
-                )
+                  `[figma-dependency-install-reload] Failed to restart Vite: ${
+                    err instanceof Error ? err.message : String(err)
+                  }`,
+                  {
+                    error: err instanceof Error ? err : undefined,
+                  },
+                );
               },
             )
             .finally(() => {
-              restarting = false
-            })
-        }, 150)
-      })
+              restarting = false;
+            });
+        }, 150);
+      });
     },
-  }
+  };
 }
