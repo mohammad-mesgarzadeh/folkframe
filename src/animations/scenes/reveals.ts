@@ -1,72 +1,49 @@
-import { gsap, ScrollTrigger } from "../core/gsap";
+import { gsap } from "../core/gsap";
+import { MEDIA } from "../core/motionConfig";
 
-interface RevealOptions {
-  y?: number;
-  stagger?: number;
-  duration?: number;
-  start?: string;
-}
+/** Sections whose motion is owned by a pinned timeline in usePageMotion. */
+export const PINNED = "#community, #about, #collaborations, #contact";
 
-/**
- * Editorial entrance for static content. Elements already in (or above) the
- * viewport are left alone, so a restored scroll position never reveals a blank
- * page; only content that is genuinely below the fold is staged.
- */
-export function revealBatch(
-  elements: Element[] | NodeListOf<HTMLElement>,
-  { y = 26, stagger = 0.07, duration = 0.85, start = "top 92%" }: RevealOptions = {},
-): void {
-  const items = Array.from(elements);
-  if (items.length === 0) return;
+const owned = (node: Element) =>
+  window.matchMedia(MEDIA.desktopPin).matches && Boolean(node.closest(PINNED));
 
-  const pending = items.filter(
-    (item) => item.getBoundingClientRect().top > window.innerHeight * 0.94,
-  );
-  if (pending.length === 0) return;
-
-  gsap.set(pending, { opacity: 0, y });
-  ScrollTrigger.batch(pending, {
-    start,
-    once: true,
-    onEnter: (batch) =>
-      gsap.to(batch, {
-        opacity: 1,
-        y: 0,
-        duration,
-        stagger,
-        ease: "power3.out",
-        overwrite: true,
-      }),
-  });
+/** Entrances tied to scroll position: they play forward and backward. */
+export function revealBatch(elements: Element[] | NodeListOf<HTMLElement>): void {
+  Array.from(elements)
+    .filter((item) => !owned(item))
+    .forEach((item) => {
+      gsap.fromTo(
+        item,
+        { opacity: 0, y: 60 },
+        {
+          opacity: 1,
+          y: 0,
+          ease: "none",
+          scrollTrigger: { trigger: item, start: "top 96%", end: "top 70%", scrub: 0.6 },
+        },
+      );
+    });
 }
 
 /** Shallow, section-scoped depth movement for photography plates. */
 export function parallaxPlates(root: HTMLElement, selector = "[data-depth]"): void {
+  if (owned(root)) return;
   root.querySelectorAll<HTMLElement>(selector).forEach((element) => {
     const depth = Number(element.dataset.depth) || 24;
     gsap.fromTo(
       element,
       { y: depth },
-      {
-        y: -depth,
-        ease: "none",
-        scrollTrigger: {
-          trigger: root,
-          start: "top bottom",
-          end: "bottom top",
-          scrub: true,
-        },
-      },
+      { y: -depth, ease: "none", scrollTrigger: { trigger: root, start: "top bottom", end: "bottom top", scrub: true } },
     );
   });
 }
 
-/** Decorative editorial ticker; content must be duplicated for a clean loop. */
+/** The ticker moves only when the visitor scrolls. */
 export function loopMarquee(track: HTMLElement): void {
+  if (owned(track)) return;
   gsap.to(track, {
     xPercent: -50,
-    duration: 34,
     ease: "none",
-    repeat: -1,
+    scrollTrigger: { trigger: track.parentElement, start: "top bottom", end: "bottom top", scrub: true },
   });
 }

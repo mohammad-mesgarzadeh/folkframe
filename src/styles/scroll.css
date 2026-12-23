@@ -1,0 +1,39 @@
+/* Pinned scenes must fit one viewport. */
+@media (min-width: 1024px) and (min-height: 700px) and (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: auto; }
+
+  #community, #about, #collaborations, #contact {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    block-size: 100svh;
+    overflow: clip;
+    padding-block-start: var(--header-h);
+  }
+  #community > .shell, #about > .shell, #collaborations > .shell, #contact > .shell {
+    padding-block: 1rem;
+    min-block-size: 0;
+  }
+  #community .display-title, #about .display-title, #collaborations .display-title {
+    font-size: clamp(2rem, 4vw, 4rem);
+  }
+
+  #community > .shell { display: flex; flex-direction: column; block-size: 100%; }
+  #community .collage { flex: 1; min-block-size: 0; grid-template-rows: minmax(0, 1fr); padding-block-end: 1rem; }
+  #community .collage__item--street { block-size: 75%; }
+  #community .collage__item--portrait { block-size: 100%; }
+  #community .collage__item--documentary { block-size: 80%; }
+  #community .collage__item--conceptual { inline-size: 10rem; }
+  #community .community__body { padding-block: 1rem 0; }
+
+  #about .about__grid { padding-block: 1rem; }
+  #about .about__plate-main { aspect-ratio: auto; block-size: 50svh; }
+  #about .about__plate-inset { inline-size: 28%; }
+  #about .about__marquee { margin-block-start: 0; }
+
+  #collaborations .collab__grid { margin-block-start: 1rem; align-items: stretch; }
+  #collaborations .collab__media { position: relative; inset-block-start: 0; block-size: auto; }
+  #collaborations .collab__row { padding-block: 0.5rem; }
+  #collaborations .collab__row-title { font-size: 1.2rem; }
+  #collaborations .collab__row-thumb { inline-size: 3rem; }
+}
