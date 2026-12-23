@@ -1923,3 +1923,9 @@
 .chapter-rail__link[aria-current="location"] .chapter-rail__number {
   opacity: 1;
 }
+
+@media (min-width: 1024px) {
+  .site-header button[aria-controls="mobile-navigation"] {
+    display: none !important;
+  }
+}

@@ -1,39 +1,567 @@
-/* Pinned scenes must fit one viewport. */
-@media (min-width: 1024px) and (min-height: 700px) and (prefers-reduced-motion: no-preference) {
-  html { scroll-behavior: auto; }
+/* =========================================================
+   RESPONSIVE CINEMATIC SCROLL SYSTEM
+   Stories -> Community -> About -> Collaborations
+   -> Contact -> Closing
+   ========================================================= */
 
-  #community, #about, #collaborations, #contact {
+
+/* =========================================================
+   01. DESKTOP PINNED SECTIONS
+   Full-screen GSAP pinning for tall desktop viewports.
+   ========================================================= */
+
+@media (min-width: 1024px) and (min-height: 700px) and (prefers-reduced-motion: no-preference) {
+
+  html {
+    scroll-behavior: auto;
+  }
+
+  #community,
+  #about,
+  #collaborations,
+  #contact {
     display: flex;
     flex-direction: column;
     justify-content: center;
+
     block-size: 100svh;
+
     overflow: clip;
+
     padding-block-start: var(--header-h);
   }
-  #community > .shell, #about > .shell, #collaborations > .shell, #contact > .shell {
+
+  #community>.shell,
+  #about>.shell,
+  #collaborations>.shell,
+  #contact>.shell {
     padding-block: 1rem;
     min-block-size: 0;
   }
-  #community .display-title, #about .display-title, #collaborations .display-title {
+
+  #community .display-title,
+  #about .display-title,
+  #collaborations .display-title {
     font-size: clamp(2rem, 4vw, 4rem);
   }
 
-  #community > .shell { display: flex; flex-direction: column; block-size: 100%; }
-  #community .collage { flex: 1; min-block-size: 0; grid-template-rows: minmax(0, 1fr); padding-block-end: 1rem; }
-  #community .collage__item--street { block-size: 75%; }
-  #community .collage__item--portrait { block-size: 100%; }
-  #community .collage__item--documentary { block-size: 80%; }
-  #community .collage__item--conceptual { inline-size: 10rem; }
-  #community .community__body { padding-block: 1rem 0; }
+  /* Community collage */
+  #community>.shell {
+    display: flex;
+    flex-direction: column;
+    block-size: 100%;
+  }
 
-  #about .about__grid { padding-block: 1rem; }
-  #about .about__plate-main { aspect-ratio: auto; block-size: 50svh; }
-  #about .about__plate-inset { inline-size: 28%; }
-  #about .about__marquee { margin-block-start: 0; }
+  #community .collage {
+    flex: 1;
+    min-block-size: 0;
 
-  #collaborations .collab__grid { margin-block-start: 1rem; align-items: stretch; }
-  #collaborations .collab__media { position: relative; inset-block-start: 0; block-size: auto; }
-  #collaborations .collab__row { padding-block: 0.5rem; }
-  #collaborations .collab__row-title { font-size: 1.2rem; }
-  #collaborations .collab__row-thumb { inline-size: 3rem; }
+    grid-template-rows: minmax(0, 1fr);
+
+    padding-block-end: 1rem;
+  }
+
+  #community .collage__item--street {
+    block-size: 75%;
+  }
+
+  #community .collage__item--portrait {
+    block-size: 100%;
+  }
+
+  #community .collage__item--documentary {
+    block-size: 80%;
+  }
+
+  #community .collage__item--conceptual {
+    inline-size: 10rem;
+  }
+
+  #community .community__body {
+    padding-block: 1rem 0;
+  }
+
+  /* About */
+  #about .about__grid {
+    padding-block: 1rem;
+  }
+
+  #about .about__plate-main {
+    aspect-ratio: auto;
+    block-size: 50svh;
+  }
+
+  #about .about__plate-inset {
+    inline-size: 28%;
+  }
+
+  #about .about__marquee {
+    margin-block-start: 0;
+  }
+
+  /* Collaborations */
+  #collaborations .collab__grid {
+    margin-block-start: 1rem;
+    align-items: stretch;
+  }
+
+  #collaborations .collab__media {
+    position: relative;
+    inset-block-start: 0;
+
+    block-size: auto;
+  }
+
+  #collaborations .collab__row {
+    padding-block: 0.5rem;
+  }
+
+  #collaborations .collab__row-title {
+    font-size: 1.2rem;
+  }
+
+  #collaborations .collab__row-thumb {
+    inline-size: 3rem;
+  }
+}
+
+
+/* =========================================================
+   02. STORIES — STICKY CINEMATIC EXPERIENCE
+   Works on desktop, tablet and mobile.
+   ========================================================= */
+
+@media (prefers-reduced-motion: no-preference) {
+
+  .stories--pinned {
+    position: relative;
+
+    block-size: calc(100svh + var(--story-scroll, 225svh));
+
+    min-block-size: 0;
+  }
+
+  .stories--pinned>.stories__stage {
+    position: sticky;
+
+    inset-block-start: 0;
+
+    block-size: 100svh;
+    min-block-size: 0;
+
+    overflow: clip;
+    isolation: isolate;
+  }
+
+  .stories__information {
+    min-inline-size: 0;
+  }
+
+  .stories__image-grade {
+    position: absolute;
+    inset: 0;
+
+    z-index: 3;
+
+    pointer-events: none;
+
+    background:
+      linear-gradient(180deg,
+        rgba(5, 6, 5, 0.05) 35%,
+        rgba(5, 6, 5, 0.45) 100%);
+  }
+
+  .stories__media {
+    isolation: isolate;
+  }
+
+  .stories__frame-tag {
+    z-index: 5;
+  }
+
+  .story-layer {
+    transition:
+      opacity 0.85s var(--ease-cinema),
+      clip-path 1s var(--ease-cinema);
+  }
+
+  .story-copy {
+    transition:
+      opacity 0.6s var(--ease-cinema),
+      visibility 0.6s var(--ease-cinema),
+      transform 0.6s var(--ease-cinema);
+
+    transform: translateY(14px);
+  }
+
+  .story-copy[data-active="true"] {
+    transform: translateY(0);
+  }
+
+  .stories__progress-fill {
+    transform: scaleX(var(--story-progress, 0));
+    transform-origin: left center;
+    transition: none;
+  }
+
+  [dir="rtl"] .stories__progress-fill {
+    transform-origin: right center;
+  }
+}
+
+
+/* =========================================================
+   03. TABLET STORIES
+   768px - 1023px
+   ========================================================= */
+
+@media (min-width: 768px) and (max-width: 1023px) and (prefers-reduced-motion: no-preference) {
+
+  .stories--pinned>.stories__stage {
+    grid-template-columns:
+      minmax(0, 1.05fr) minmax(18rem, 0.95fr);
+
+    grid-template-rows: minmax(0, 1fr);
+
+    align-items: center;
+
+    gap: clamp(1.25rem, 3vw, 2rem);
+
+    padding-block:
+      calc(var(--header-h) + 1.25rem) 1.5rem;
+  }
+
+  .stories__media {
+    aspect-ratio: 1.08;
+
+    max-block-size:
+      calc(100svh - var(--header-h) - 4rem);
+  }
+
+  .stories__information {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+
+    max-block-size: 100%;
+    overflow: hidden;
+  }
+
+  .stories__intro>h2 {
+    font-size: clamp(2.5rem, 5vw, 4rem);
+  }
+
+  .stories__information>p {
+    font-size: 0.88rem;
+  }
+
+  .stories__copy {
+    min-block-size: 13rem;
+  }
+}
+
+
+/* =========================================================
+   04. MOBILE STORIES
+   Optimized one-screen story composition.
+   ========================================================= */
+
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+
+  .stories--pinned>.stories__stage {
+    display: grid;
+
+    grid-template-columns: minmax(0, 1fr);
+
+    grid-template-rows:
+      minmax(0, 0.78fr) minmax(0, 1.22fr);
+
+    align-content: stretch;
+
+    gap: 0.75rem;
+
+    block-size: 100svh;
+    min-block-size: 0;
+
+    padding-block:
+      calc(var(--header-h) + 0.65rem) 0.85rem;
+
+    padding-inline: 1rem;
+  }
+
+  .stories__media {
+    min-block-size: 0;
+
+    block-size: 100%;
+    max-block-size: none;
+
+    aspect-ratio: auto;
+  }
+
+  .stories__information {
+    display: grid;
+
+    grid-template-rows:
+      auto minmax(0, 1fr) auto;
+
+    align-content: stretch;
+
+    gap: 0.4rem;
+
+    min-block-size: 0;
+    overflow: hidden;
+  }
+
+  .stories__intro {
+    min-block-size: 0;
+  }
+
+  .stories__intro .eyebrow {
+    font-size: 0.62rem;
+  }
+
+  .stories__intro>h2 {
+    margin-block-start: 0.3rem !important;
+
+    font-size: clamp(2rem, 8vw, 3.2rem);
+
+    line-height: 1;
+  }
+
+  .stories__intro>p {
+    display: -webkit-box;
+
+    overflow: hidden;
+
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+
+    margin-block-start: 0.35rem !important;
+
+    font-size: 0.76rem;
+    line-height: 1.45;
+  }
+
+  .stories__copy {
+    min-block-size: 0;
+    min-height: 0;
+
+    margin-block-start: 0.3rem !important;
+    padding-block-start: 0.5rem !important;
+
+    overflow: hidden;
+  }
+
+  .story-copy {
+    min-block-size: 0;
+    overflow: hidden;
+  }
+
+  .story-copy h3 {
+    font-size: clamp(1.2rem, 4.5vw, 1.65rem);
+    line-height: 1.15;
+  }
+
+  .story-copy .body-copy {
+    display: -webkit-box;
+
+    overflow: hidden;
+
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+
+    margin-block-start: 0.3rem !important;
+
+    font-size: 0.75rem;
+    line-height: 1.45;
+  }
+
+  .stories__controls {
+    gap: 0.35rem;
+
+    margin-block-start: 0.4rem !important;
+  }
+
+  .stories__chapter {
+    min-inline-size: 2.15rem;
+    min-block-size: 2.15rem;
+
+    font-size: 0.63rem;
+  }
+
+  .stories__progress {
+    min-inline-size: 1rem;
+  }
+
+  .stories__frame-tag {
+    inset-block-end: 0.55rem;
+    inset-inline-start: 0.55rem;
+
+    font-size: 0.58rem;
+  }
+}
+
+
+/* =========================================================
+   05. CLOSING — FULL-SCREEN SCROLL EXPERIENCE
+   ========================================================= */
+
+@media (prefers-reduced-motion: no-preference) {
+
+  .closing {
+    position: relative;
+
+    block-size: 190svh;
+    min-block-size: 100svh;
+  }
+
+  .closing__stage {
+    position: sticky;
+
+    inset-block-start: 0;
+
+    display: grid;
+
+    block-size: 100svh;
+    min-block-size: 0;
+
+    overflow: clip;
+    isolation: isolate;
+  }
+
+  .closing__media {
+    transform-origin: center center;
+    will-change: transform, clip-path;
+  }
+
+  .closing__content {
+    will-change: transform, opacity;
+  }
+}
+
+
+/* =========================================================
+   06. TABLET CLOSING
+   ========================================================= */
+
+@media (min-width: 768px) and (max-width: 1023px) and (prefers-reduced-motion: no-preference) {
+
+  .closing {
+    block-size: 185svh;
+  }
+
+  .closing__content {
+    max-inline-size: min(90%, 65rem);
+  }
+}
+
+
+/* =========================================================
+   07. MOBILE CLOSING
+   ========================================================= */
+
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+
+  .closing {
+    block-size: 175svh;
+  }
+
+  .closing__stage {
+    min-block-size: 100svh;
+  }
+
+  .closing__content {
+    padding-block:
+      calc(var(--header-h) + 1.5rem) 2rem;
+
+    padding-inline: 1.15rem;
+  }
+
+  .closing__content .display-title {
+    font-size: clamp(2.5rem, 10vw, 4rem);
+
+    line-height: 1.15;
+  }
+
+  .closing__content .body-copy {
+    font-size: 0.88rem;
+    line-height: 1.7;
+  }
+
+  .closing__content .mt-7 {
+    margin-block-start: 1.25rem;
+  }
+
+  .closing__content .mt-6 {
+    margin-block-start: 1rem;
+  }
+}
+
+
+/* =========================================================
+   08. SHORT VIEWPORTS
+   Avoid a cramped sticky composition on short screens.
+   ========================================================= */
+
+@media (max-height: 519px) and (prefers-reduced-motion: no-preference) {
+
+  .stories--pinned {
+    block-size: auto;
+  }
+
+  .stories--pinned>.stories__stage {
+    position: relative;
+
+    block-size: auto;
+    min-block-size: 100svh;
+  }
+
+  .closing {
+    block-size: auto;
+  }
+
+  .closing__stage {
+    position: relative;
+
+    block-size: auto;
+    min-block-size: 100svh;
+  }
+}
+
+
+/* =========================================================
+   09. REDUCED MOTION
+   Natural document flow, full content visibility.
+   ========================================================= */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .stories--pinned,
+  .closing {
+    block-size: auto;
+    min-block-size: 0;
+  }
+
+  .stories--pinned>.stories__stage,
+  .closing__stage {
+    position: relative;
+
+    block-size: auto;
+    min-block-size: 100svh;
+  }
+
+  .story-copy {
+    position: relative;
+
+    grid-area: auto;
+
+    visibility: visible;
+    opacity: 1;
+
+    transform: none;
+  }
+
+  .stories__progress-fill {
+    transform: none;
+  }
 }

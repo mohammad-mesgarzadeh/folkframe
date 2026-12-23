@@ -127,13 +127,36 @@
 
 /* Sticky staging only where it earns its keep: wide, tall, motion-friendly
    viewports. Everywhere else scenes remain in normal document flow. */
-@media (min-width: 1024px) and (min-height: 700px) and (prefers-reduced-motion: no-preference) {
+
+/* =========================================================
+   RESPONSIVE CINEMATIC STAGING
+   ========================================================= */
+
+/* Desktop, tablet and mobile with sufficient viewport height. */
+@media (min-height: 520px) and (prefers-reduced-motion: no-preference) {
   [data-pinned-scene] {
     position: relative;
   }
 
   [data-pinned-scene] > [data-stage] {
     position: sticky;
-    top: 0;
+    inset-block-start: 0;
+    min-block-size: 100svh;
+  }
+}
+
+/* Very short screens use natural flow instead of forced sticky. */
+@media (max-height: 519px) {
+  [data-pinned-scene] > [data-stage] {
+    position: relative;
+    min-block-size: auto;
+  }
+}
+
+/* Reduced-motion preference always disables sticky staging. */
+@media (prefers-reduced-motion: reduce) {
+  [data-pinned-scene] > [data-stage] {
+    position: relative;
+    min-block-size: auto;
   }
 }
