@@ -1,7 +1,12 @@
 import type { GalleryCategoryId, GalleryFrame } from "@/types";
 import { images } from "./images";
 
-/** Order matches the localised `categories` and `titles` arrays in every dictionary. */
+/**
+ * Order matches the localised `categories` and `titles` arrays in every dictionary.
+ * Photographer credits can be supplied per frame (`photographer`) or per image
+ * asset (`image.photographer`). When absent, the exhibition shows the localised
+ * "photographer not provided" fallback instead of inventing a name.
+ */
 export const CATEGORY_IDS = [
   "landscape",
   "street",

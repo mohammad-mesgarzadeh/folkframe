@@ -18,26 +18,47 @@ export function Modal({
   className?: string;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  useBodyScrollLock(true);
 
+  // Register the dialog lifecycle before the scroll lock so that, during
+  // cleanup, focus is returned and the dialog is closed before the scroll
+  // lock releases and restores the exact scroll position.
   useEffect(() => {
     const element = dialog.current;
-    const trigger = document.activeElement as HTMLElement | null;
-    element?.showModal();
+    if (!element) return;
+
+    const trigger =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
+    if (!element.open) {
+      try {
+        element.showModal();
+      } catch {
+        // Fall back to a non-modal open dialog if showModal is unavailable.
+        element.setAttribute("open", "");
+      }
+    }
+
     const focusTarget =
-      element?.querySelector<HTMLElement>("[data-dialog-focus]") ?? element ?? null;
-    focusTarget?.focus({ preventScroll: true });
+      element.querySelector<HTMLElement>("[data-dialog-focus]") ?? element;
+    focusTarget.focus({ preventScroll: true });
 
     return () => {
-      element?.close();
-      trigger?.focus({ preventScroll: true });
+      if (element.open) element.close();
+
+      if (trigger && trigger.isConnected && trigger !== document.body) {
+        trigger.focus({ preventScroll: true });
+      }
     };
   }, []);
+
+  useBodyScrollLock(true);
 
   return (
     <dialog
       ref={dialog}
+      tabIndex={-1}
       aria-labelledby={id}
+      aria-modal="true"
       onCancel={(event) => {
         event.preventDefault();
         close();

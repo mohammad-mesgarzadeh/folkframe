@@ -90,6 +90,10 @@ const tr: Dictionary = {
   viewFrame: "Kareyi gör",
   officialChannel: "Resmî kanal",
   keyboardHint: "Gezinmek için ok tuşlarını kullanın. Kapatmak için Esc’e basın.",
+  backToGallery: "Galeriye dön",
+  preparingExhibition: "Sergi hazırlanıyor...",
+  photoBy: "Fotoğraf",
+  photographerFallback: "Fotoğrafçı belirtilmedi",
   altOpening:
     "Örgülü buzul nehirleri fırtına bulutları altında karanlık volkanik yaylalardan geçiyor",
   altCoast: "Karanlık bir okyanus, siyah kayalıklardan oluşan engebeli bir kıyıya çarpıyor",

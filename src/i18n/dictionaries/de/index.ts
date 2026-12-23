@@ -94,6 +94,10 @@ const de: Dictionary = {
   viewFrame: "Bild ansehen",
   officialChannel: "Offizieller Kanal",
   keyboardHint: "Mit den Pfeiltasten blättern. Escape schließt die Ansicht.",
+  backToGallery: "Zurück zur Galerie",
+  preparingExhibition: "Ausstellung wird vorbereitet...",
+  photoBy: "Foto",
+  photographerFallback: "Fotograf nicht angegeben",
   altOpening:
     "Verzweigte Gletscherflüsse winden sich unter Sturmwolken durch dunkles Vulkangebirge",
   altCoast: "Ein dunkler Ozean bricht sich an einer rauen Küste aus schwarzen Klippen",

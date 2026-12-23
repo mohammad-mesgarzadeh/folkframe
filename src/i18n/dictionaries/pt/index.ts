@@ -92,6 +92,10 @@ const pt: Dictionary = {
   viewFrame: "Ver imagem",
   officialChannel: "Canal oficial",
   keyboardHint: "Use as setas para navegar. Pressione Esc para fechar.",
+  backToGallery: "Voltar à galeria",
+  preparingExhibition: "A preparar a exposição...",
+  photoBy: "Foto",
+  photographerFallback: "Fotógrafo não informado",
   altOpening:
     "Rios glaciares entrelaçados serpenteiam por terras altas vulcânicas escuras sob nuvens de tempestade",
   altCoast: "Um oceano escuro quebra contra uma costa acidentada de falésias negras",

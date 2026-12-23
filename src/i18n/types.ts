@@ -56,6 +56,10 @@ export interface Dictionary {
   viewFrame: string;
   officialChannel: string;
   keyboardHint: string;
+  backToGallery: string;
+  preparingExhibition: string;
+  photoBy: string;
+  photographerFallback: string;
   altOpening: string;
   altCoast: string;
   altClosing: string;

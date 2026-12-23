@@ -92,6 +92,10 @@ const fr: Dictionary = {
   viewFrame: "Voir l’image",
   officialChannel: "Canal officiel",
   keyboardHint: "Parcourez avec les flèches. Appuyez sur Échap pour fermer.",
+  backToGallery: "Retour à la galerie",
+  preparingExhibition: "Préparation de l’exposition...",
+  photoBy: "Photo",
+  photographerFallback: "Photographe non renseigné",
   altOpening:
     "Des rivières glaciaires entrelacées traversent de sombres hauts plateaux volcaniques sous des nuages d’orage",
   altCoast: "Un océan sombre se brise sur un littoral escarpé de falaises noires",

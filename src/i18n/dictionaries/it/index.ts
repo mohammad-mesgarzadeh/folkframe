@@ -91,6 +91,10 @@ const it: Dictionary = {
   viewFrame: "Vedi immagine",
   officialChannel: "Canale ufficiale",
   keyboardHint: "Usa le frecce per sfogliare. Premi Esc per chiudere.",
+  backToGallery: "Torna alla galleria",
+  preparingExhibition: "Preparazione della mostra...",
+  photoBy: "Foto",
+  photographerFallback: "Fotografo non indicato",
   altOpening:
     "Fiumi glaciali intrecciati attraversano scure alture vulcaniche sotto nubi temporalesche",
   altCoast: "Un oceano scuro si infrange su una costa impervia di scogliere nere",

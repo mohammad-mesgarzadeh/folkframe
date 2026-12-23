@@ -32,6 +32,8 @@ export interface ImageAsset {
   readonly compactSrc?: string;
   readonly compactWidth?: number;
   readonly compactHeight?: number;
+  /** Optional photographer credit. Leave unset until a real credit is known. */
+  readonly photographer?: string;
 }
 
 export interface GalleryFrame {
@@ -45,6 +47,8 @@ export interface GalleryFrame {
   /** Scroll-linked image drift in px. */
   readonly drift: number;
   readonly position: string;
+  /** Optional photographer credit. Leave unset until a real credit is known. */
+  readonly photographer?: string;
 }
 
 export interface StoryChapter {

@@ -80,6 +80,10 @@ const fa: Dictionary = {
   viewFrame: "دیدن قاب",
   officialChannel: "کانال رسمی",
   keyboardHint: "برای مرور از کلیدهای جهت‌دار استفاده کنید و برای بستن Escape را بزنید.",
+  backToGallery: "بازگشت به نگارخانه",
+  preparingExhibition: "در حال آماده‌سازی نمایشگاه...",
+  photoBy: "عکاس",
+  photographerFallback: "نام عکاس ثبت نشده",
   altOpening:
     "رودهای یخچالی شاخه‌شاخه که زیر ابرهای طوفانی از میان کوهستان‌های آتشفشانی تاریک می‌گذرند",
   altCoast: "اقیانوس تاریکی که به خط ساحلی ناهموار از صخره‌های سیاه می‌کوبد",

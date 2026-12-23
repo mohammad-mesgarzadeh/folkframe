@@ -91,6 +91,10 @@ const ru: Dictionary = {
   viewFrame: "Открыть кадр",
   officialChannel: "Официальный канал",
   keyboardHint: "Листайте стрелками. Нажмите Escape, чтобы закрыть.",
+  backToGallery: "Назад к галерее",
+  preparingExhibition: "Подготовка выставки...",
+  photoBy: "Фотограф",
+  photographerFallback: "Фотограф не указан",
   altOpening:
     "Ветвящиеся ледниковые реки среди тёмных вулканических нагорий под грозовыми облаками",
   altCoast: "Тёмный океан разбивается о суровый берег чёрных скал",
