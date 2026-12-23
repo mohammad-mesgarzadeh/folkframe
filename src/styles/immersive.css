@@ -1,85 +1,862 @@
+
+/* =========================================================
+   IMMERSIVE DESIGN SYSTEM
+   Global colors and design tokens
+   ========================================================= */
+
 :root {
   --c-ink: #171916;
   --c-ink-soft: #1e211c;
   --c-panel: #23271f;
+
   --c-paper: #f5f0e8;
   --c-ink-on-paper: #171916;
+
   --c-accent: #e4b84f;
   --c-accent-strong: #f0cc74;
+
   --c-muted: #c9c5b6;
+
   --c-line: #3f4536;
   --c-line-strong: #5d684f;
   --c-line-paper: #cfc6b6;
+
+  /* Cinematic Lens */
+  --lens-bg: #10110f;
+  --lens-gold: #c3a77d;
+  --lens-white: #f5f2eb;
+  --lens-muted: rgba(245, 242, 235, 0.58);
 }
 
-/* Each chapter gets its own room; the 3D depth still shows through */
+
+/* =========================================================
+   CHAPTER BACKGROUNDS
+   Each chapter gets its own atmosphere.
+   Three.js depth remains visible through these layers.
+   ========================================================= */
+
 .stories {
   background: color-mix(in srgb, #243b53 86%, transparent);
 }
+
 .community {
   background: color-mix(in srgb, #173f35 86%, transparent);
 }
+
 .collab {
   background: color-mix(in srgb, #7d3c27 90%, transparent);
 }
+
 .contact {
   background: color-mix(in srgb, #173f35 78%, transparent);
 }
+
+
+/* =========================================================
+   LENS — CINEMATIC SCROLL EXPERIENCE
+   ========================================================= */
+
+.lens {
+  position: relative;
+  isolation: isolate;
+
+  display: block;
+
+  width: 100%;
+  height: 280svh;
+  min-height: 100svh;
+
+  overflow: clip;
+
+  background: var(--lens-bg);
+  color: var(--lens-white);
+}
+
+
+/* =========================================================
+   STICKY CINEMATIC STAGE
+   ========================================================= */
+
+.lens__stage {
+  position: sticky;
+  top: 0;
+
+  width: 100%;
+  height: 100svh;
+  min-height: 600px;
+
+  overflow: hidden;
+  isolation: isolate;
+
+  background: var(--lens-bg);
+}
+
+
+/* =========================================================
+   PHOTOGRAPH FRAME
+   ========================================================= */
+
+.lens__frame {
+  position: absolute;
+  inset: 0;
+
+  z-index: 0;
+
+  overflow: hidden;
+
+  clip-path: inset(9% 6% 10% 6% round 22px);
+
+  background: #22231f;
+
+  will-change: clip-path;
+}
+
+.lens__frame::after {
+  content: "";
+
+  position: absolute;
+  inset: 0;
+
+  z-index: 2;
+
+  pointer-events: none;
+
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+
+/* =========================================================
+   IMAGE / CAMERA MOVEMENT
+   ========================================================= */
+
+.lens__media {
+  position: absolute;
+  inset: 0;
+
+  width: 100%;
+  height: 100%;
+
+  overflow: hidden;
+
+  transform-origin: center center;
+
+  will-change: transform;
+}
+
+.lens__media picture {
+  display: block;
+
+  width: 100%;
+  height: 100%;
+}
+
+.lens__media img {
+  display: block;
+
+  width: 100%;
+  height: 100%;
+
+  object-fit: cover;
+  object-position: center;
+
+  filter: saturate(0.82) contrast(1.05);
+
+  user-select: none;
+  pointer-events: none;
+}
+
+
+/* =========================================================
+   CINEMATIC COLOR GRADING
+   ========================================================= */
+
+.lens__grade {
+  position: absolute;
+  inset: 0;
+
+  z-index: 1;
+
+  pointer-events: none;
+
+  background:
+    linear-gradient(
+      180deg,
+      rgba(12, 13, 11, 0.48) 0%,
+      rgba(12, 13, 11, 0.08) 25%,
+      rgba(12, 13, 11, 0.05) 52%,
+      rgba(12, 13, 11, 0.72) 100%
+    ),
+    linear-gradient(
+      90deg,
+      rgba(12, 13, 11, 0.48) 0%,
+      transparent 58%,
+      rgba(12, 13, 11, 0.12) 100%
+    );
+
+  opacity: 0.2;
+}
+
+
+/* =========================================================
+   CINEMATIC DARK VEIL
+   ========================================================= */
+
+.lens__veil {
+  position: absolute;
+  inset: 0;
+
+  z-index: 2;
+
+  pointer-events: none;
+
+  background:
+    radial-gradient(
+      ellipse at 50% 45%,
+      transparent 20%,
+      rgba(8, 9, 8, 0.3) 100%
+    ),
+    linear-gradient(
+      180deg,
+      transparent 30%,
+      rgba(8, 9, 8, 0.4) 100%
+    );
+
+  opacity: 0;
+}
+
+
+/* =========================================================
+   LENS CONTENT LAYOUT
+   ========================================================= */
+
+.lens__content.shell {
+  position: absolute;
+  inset: 0;
+
+  z-index: 4;
+
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+
+  width: 100%;
+  max-width: none;
+
+  margin: 0;
+
+  padding:
+    clamp(7rem, 12vh, 10rem)
+    max(var(--gutter, 2rem), calc((100vw - 1440px) / 2))
+    clamp(3rem, 6vh, 5rem);
+
+  pointer-events: none;
+}
+
+
+/* =========================================================
+   TOP INFORMATION
+   ========================================================= */
+
+.lens__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 2rem;
+
+  width: 100%;
+}
+
+.lens__metadata {
+  display: flex;
+  align-items: center;
+
+  color: rgba(255, 255, 255, 0.76);
+
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.lens__metadata-divider {
+  display: inline-block;
+
+  margin-inline: 0.7rem;
+
+  color: var(--lens-gold);
+}
+
+
+/* =========================================================
+   BOTTOM CONTENT
+   ========================================================= */
+
+.lens__bottom {
+  display: grid;
+
+  grid-template-columns:
+    minmax(0, 1fr)
+    minmax(240px, 360px);
+
+  align-items: end;
+
+  gap: clamp(2rem, 7vw, 8rem);
+
+  width: 100%;
+}
+
+
+/* =========================================================
+   CHAPTER LABEL
+   ========================================================= */
+
+.lens__chapter {
+  display: flex;
+  align-items: center;
+
+  gap: 0.8rem;
+
+  margin: 0 0 1.5rem;
+
+  color: var(--lens-gold);
+
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+
+  text-transform: uppercase;
+}
+
+.lens__chapter-line {
+  display: inline-block;
+
+  width: 2.5rem;
+  height: 1px;
+
+  background: var(--lens-gold);
+}
+
+
+/* =========================================================
+   MAIN CINEMATIC TITLE
+   ========================================================= */
+
+.lens__title-wrap {
+  max-width: 1050px;
+
+  overflow: hidden;
+}
+
+.lens__title {
+  margin: 0;
+
+  color: var(--lens-white);
+
+  font-family: inherit;
+
+  font-size: clamp(4rem, 9vw, 10rem);
+  font-weight: 500;
+
+  line-height: 0.88;
+  letter-spacing: -0.065em;
+
+  text-shadow:
+    0 5px 35px rgba(0, 0, 0, 0.16);
+}
+
+.lens__title-line {
+  display: block;
+
+  width: fit-content;
+  max-width: 100%;
+
+  overflow-wrap: anywhere;
+
+  will-change: transform, opacity;
+}
+
+.lens__title-accent {
+  margin-top: 0.08em;
+
+  color: var(--lens-gold);
+
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 400;
+
+  font-style: italic;
+  letter-spacing: -0.055em;
+}
+
+
+/* =========================================================
+   DESCRIPTION
+   ========================================================= */
+
+.lens__body {
+  position: relative;
+
+  width: 100%;
+  max-width: 360px;
+
+  padding-bottom: 0.25rem;
+}
+
+.lens__body-label {
+  display: block;
+
+  margin-bottom: 1.15rem;
+
+  color: var(--lens-gold);
+
+  font-size: 0.63rem;
+  font-weight: 650;
+  letter-spacing: 0.18em;
+}
+
+.lens__body .body-copy {
+  max-width: 35ch;
+
+  margin: 0;
+
+  color: rgba(255, 255, 255, 0.88);
+
+  font-size: clamp(0.95rem, 1.15vw, 1.12rem);
+  line-height: 1.95;
+}
+
+.lens__body-divider {
+  width: 3rem;
+  height: 1px;
+
+  margin-block: 1.5rem;
+
+  background: var(--lens-gold);
+  opacity: 0.65;
+}
+
+.lens__body .meta {
+  margin: 0;
+
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+}
+
+
+/* =========================================================
+   SCROLL INDICATOR
+   ========================================================= */
+
+.lens__scroll-indicator {
+  position: absolute;
+
+  inset-inline-end: max(
+    var(--gutter, 2rem),
+    calc((100vw - 1440px) / 2)
+  );
+
+  bottom: 1.5rem;
+
+  display: flex;
+  align-items: center;
+
+  gap: 1rem;
+
+  opacity: 0.75;
+}
+
+.lens__scroll-text {
+  color: rgba(255, 255, 255, 0.7);
+
+  font-size: 0.58rem;
+  font-weight: 600;
+
+  letter-spacing: 0.18em;
+}
+
+.lens__scroll-track {
+  position: relative;
+
+  display: block;
+
+  width: 55px;
+  height: 1px;
+
+  overflow: hidden;
+
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.lens__scroll-progress {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+
+  width: 100%;
+
+  background: var(--lens-gold);
+
+  transform-origin: left center;
+
+  animation: lens-scroll-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes lens-scroll-pulse {
+  0% {
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+
+  45% {
+    transform: scaleX(1);
+    transform-origin: left;
+  }
+
+  50% {
+    transform: scaleX(1);
+    transform-origin: right;
+  }
+
+  100% {
+    transform: scaleX(0);
+    transform-origin: right;
+  }
+}
+
+
+/* =========================================================
+   CATEGORIES — SCROLL-DRIVEN CHAPTER
+   ========================================================= */
 
 .categories {
   position: relative;
   block-size: 600svh;
 }
+
 .categories__stage {
   position: sticky;
   inset-block-start: 0;
+
   display: grid;
   align-content: end;
+
   gap: 1rem;
+
   block-size: 100svh;
+
   overflow: clip;
   isolation: isolate;
-  padding: var(--header-h) var(--gutter) 1.5rem;
+
+  padding:
+    var(--header-h)
+    var(--gutter)
+    1.5rem;
 }
+
 .categories__media {
   position: absolute;
   inset: 0;
+
   z-index: -1;
 }
+
 .categories__media img,
 .liquid {
   position: absolute;
   inset: 0;
+
   inline-size: 100%;
   block-size: 100%;
+
   object-fit: cover;
 }
+
 .categories__media::after {
   content: "";
+
   position: absolute;
   inset: 0;
+
   z-index: 1;
-  background: linear-gradient(transparent 30%, rgb(23 25 22 / 0.92));
+
+  background:
+    linear-gradient(
+      transparent 30%,
+      rgb(23 25 22 / 0.92)
+    );
 }
+
 .categories__title {
   font-size: clamp(2.6rem, 11vw, 11rem);
   font-weight: 700;
+
   line-height: 1.15;
+
   overflow-wrap: anywhere;
 }
+
 .categories__list {
   display: flex;
   flex-wrap: wrap;
+
   gap: 0.5rem;
 }
+
 .categories__list button {
   min-block-size: 2.75rem;
+
   padding-inline: 1rem;
+
   border: 1px solid var(--c-line-strong);
   border-radius: 99px;
+
   background: rgb(23 25 22 / 0.7);
 }
+
 .categories__list button[aria-pressed="true"] {
   background: var(--c-accent);
   color: var(--c-ink);
+}
+
+
+/* =========================================================
+   TABLET — LENS
+   ========================================================= */
+
+@media (max-width: 1024px) {
+  .lens {
+    height: 260svh;
+  }
+
+  .lens__bottom {
+    grid-template-columns:
+      minmax(0, 1fr)
+      minmax(200px, 280px);
+
+    gap: 2rem;
+  }
+
+  .lens__title {
+    font-size: clamp(3.5rem, 9vw, 7rem);
+  }
+
+  .lens__body {
+    max-width: 280px;
+  }
+}
+
+
+/* =========================================================
+   MOBILE — LENS
+   ========================================================= */
+
+@media (max-width: 700px) {
+  .lens {
+    height: 240svh;
+    min-height: 100svh;
+  }
+
+  .lens__stage {
+    height: 100svh;
+    min-height: 560px;
+  }
+
+  .lens__frame {
+    border-radius: 0;
+  }
+
+  .lens__content.shell {
+    padding:
+      6.5rem
+      1.25rem
+      3.8rem;
+  }
+
+  .lens__top {
+    align-items: flex-start;
+  }
+
+  .lens__metadata {
+    font-size: 0.62rem;
+  }
+
+  .lens__bottom {
+    grid-template-columns: minmax(0, 1fr);
+
+    gap: 1.5rem;
+  }
+
+  .lens__chapter {
+    margin-bottom: 1rem;
+
+    font-size: 0.58rem;
+  }
+
+  .lens__title {
+    font-size: clamp(3.2rem, 12vw, 5.4rem);
+
+    line-height: 0.95;
+  }
+
+  .lens__body {
+    max-width: 380px;
+
+    margin-top: 0.3rem;
+  }
+
+  .lens__body-label {
+    margin-bottom: 0.6rem;
+
+    font-size: 0.58rem;
+  }
+
+  .lens__body .body-copy {
+    max-width: 42ch;
+
+    font-size: 0.9rem;
+    line-height: 1.8;
+  }
+
+  .lens__body-divider {
+    margin-block: 0.8rem;
+  }
+
+  .lens__scroll-indicator {
+    inset-inline-end: 1.25rem;
+
+    bottom: 1.1rem;
+
+    gap: 0.7rem;
+  }
+
+  .lens__scroll-text {
+    font-size: 0.52rem;
+  }
+
+  .lens__scroll-track {
+    width: 35px;
+  }
+}
+
+
+/* =========================================================
+   SMALL MOBILE — LENS
+   ========================================================= */
+
+@media (max-width: 380px) {
+  .lens__content.shell {
+    padding-inline: 1rem;
+    padding-block-start: 6rem;
+  }
+
+  .lens__title {
+    font-size: 3.1rem;
+  }
+
+  .lens__body .body-copy {
+    font-size: 0.84rem;
+  }
+}
+
+
+/* =========================================================
+   TABLET — CATEGORIES
+   ========================================================= */
+
+@media (max-width: 1024px) {
+  .categories__title {
+    font-size: clamp(3rem, 10vw, 7rem);
+  }
+}
+
+
+/* =========================================================
+   MOBILE — CATEGORIES
+   ========================================================= */
+
+@media (max-width: 700px) {
+  .categories {
+    block-size: 450svh;
+  }
+
+  .categories__stage {
+    padding:
+      var(--header-h, 5rem)
+      1.25rem
+      1.25rem;
+  }
+
+  .categories__title {
+    font-size: clamp(2.6rem, 13vw, 5rem);
+    line-height: 1.08;
+  }
+
+  .categories__list {
+    gap: 0.4rem;
+  }
+
+  .categories__list button {
+    min-block-size: 2.5rem;
+    padding-inline: 0.8rem;
+
+    font-size: 0.75rem;
+  }
+}
+
+
+/* =========================================================
+   REDUCED MOTION
+   Respect operating system accessibility preferences.
+   ========================================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  .lens {
+    height: 100svh;
+  }
+
+  .lens__stage {
+    position: relative;
+
+    height: 100svh;
+    min-height: 560px;
+  }
+
+  .lens__frame {
+    clip-path: none !important;
+  }
+
+  .lens__media {
+    transform: none !important;
+  }
+
+  .lens__title-line,
+  .lens__body {
+    transform: none !important;
+
+    opacity: 1 !important;
+    visibility: visible !important;
+  }
+
+  .lens__scroll-progress {
+    animation: none;
+
+    transform: scaleX(0.5);
+  }
+
+  .categories {
+    block-size: auto;
+  }
+
+  .categories__stage {
+    position: relative;
+    min-height: 100svh;
+  }
+
+  .lens *,
+  .categories * {
+    scroll-behavior: auto !important;
+
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
 }
