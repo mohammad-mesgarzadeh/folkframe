@@ -3,24 +3,14 @@ import {
   useRef,
   useState,
   type CSSProperties,
-  type KeyboardEvent,
 } from 'react';
 
-import { gsap, ScrollTrigger } from '@/animations/core/gsap';
-import { useScene } from '@/animations/hooks/useScene';
 import { useLocale } from '@/app/providers/LocaleProvider';
-
 import { Icon } from '@/components/ui/Icon';
-import { Modal } from '@/components/ui/Modal';
-import { Photo } from '@/components/ui/Photo';
-
 import { galleryFrames } from '@/data/gallery';
 import { pad } from '@/utils/format';
 
 import '@/styles/hall.css';
-
-// Prevent warnings from animation targets that may not exist in this scene.
-gsap.config({ nullTargetWarn: false });
 
 const total = galleryFrames.length;
 const last = Math.max(0, total - 1);
@@ -29,39 +19,286 @@ type ExhibitionHallProps = {
   onFail: (failed: boolean) => void;
 };
 
-export function ExhibitionHall({ onFail }: ExhibitionHallProps) {
+type ArtworkInfo = {
+  title: string;
+  photographer: string;
+};
+
+type ArtworkPrint = {
+  image: import('three').Mesh;
+  label: import('three').Group;
+  side: number;
+  z: number;
+  width: number;
+  height: number;
+  labelHeight: number;
+  labelGap: number;
+};
+
+type CameraTransition = {
+  startedAt: number;
+  duration: number;
+  fromPosition: import('three').Vector3;
+  toPosition: import('three').Vector3;
+  fromTarget: import('three').Vector3;
+  toTarget: import('three').Vector3;
+  fromFov: number;
+  toFov: number;
+  onComplete?: () => void;
+};
+
+// ===========================================================
+// DATA HELPERS
+// ===========================================================
+
+function asRecord(value: unknown): Record<string, unknown> {
+  if (
+    typeof value === 'object' &&
+    value !== null &&
+    !Array.isArray(value)
+  ) {
+    return value as Record<string, unknown>;
+  }
+
+  return {};
+}
+
+function readDisplayValue(value: unknown): string | undefined {
+  if (typeof value === 'string' && value.trim()) {
+    return value.trim();
+  }
+
+  if (typeof value === 'number') {
+    return String(value);
+  }
+
+  const record = asRecord(value);
+
+  for (const key of [
+    'name',
+    'fullName',
+    'displayName',
+    'title',
+    'label',
+  ]) {
+    const candidate = record[key];
+
+    if (
+      typeof candidate === 'string' &&
+      candidate.trim()
+    ) {
+      return candidate.trim();
+    }
+  }
+
+  return undefined;
+}
+
+function firstDisplayValue(
+  ...values: unknown[]
+): string | undefined {
+  for (const value of values) {
+    const result = readDisplayValue(value);
+
+    if (result) return result;
+  }
+
+  return undefined;
+}
+
+function getArtworkInfo(
+  index: number,
+  translatedTitle: string,
+  isRtl: boolean
+): ArtworkInfo {
+  const frame = asRecord(galleryFrames[index]);
+  const image = asRecord(frame.image);
+  const photo = asRecord(frame.photo);
+  const author = asRecord(frame.author);
+  const credits = asRecord(frame.credits);
+
+  const title =
+    translatedTitle ||
+    firstDisplayValue(
+      frame.title,
+      frame.name,
+      frame.label,
+      image.title,
+      image.name
+    ) ||
+    `Artwork ${pad(index + 1)}`;
+
+  const photographer = firstDisplayValue(
+    frame.photographer,
+    frame.photographerName,
+    frame.photoBy,
+    frame.artist,
+    frame.artistName,
+    frame.creator,
+    frame.credit,
+    frame.by,
+
+    image.photographer,
+    image.photographerName,
+    image.photoBy,
+    image.artist,
+    image.author,
+    image.credit,
+
+    photo.photographer,
+    photo.author,
+    photo.artist,
+    photo.credit,
+
+    author.name,
+    author.fullName,
+
+    credits.photographer,
+    credits.author,
+    credits.credit
+  );
+
+  return {
+    title,
+    photographer:
+      photographer ??
+      (isRtl
+        ? 'نام عکاس ثبت نشده'
+        : 'Photographer not provided'),
+  };
+}
+
+function getArtworkSrc(index: number) {
+  const image = galleryFrames[index]?.image?.src;
+
+  if (!image) return '';
+
+  return `${import.meta.env.BASE_URL}images/${image}.webp`;
+}
+
+// ===========================================================
+// COMPONENT
+// ===========================================================
+
+export function ExhibitionHall({
+  onFail,
+}: ExhibitionHallProps) {
   const root = useRef<HTMLElement>(null);
   const host = useRef<HTMLDivElement>(null);
 
   const onFailRef = useRef(onFail);
-
-  const [active, setActive] = useState(0);
-  const [opened, setOpened] = useState<number | null>(null);
+  const returnToGalleryRef = useRef<(() => void) | null>(null);
 
   const { copy, dir } = useLocale();
 
-  // Keep the latest callback without restarting the Three.js scene.
+  // Keep the latest locale values without rebuilding
+  // the complete Three.js scene on every React render.
+  const copyRef = useRef(copy);
+  const dirRef = useRef(dir);
+
+  copyRef.current = copy;
+  dirRef.current = dir;
+
+  const [active, setActive] = useState(0);
+  const [focused, setFocused] = useState<number | null>(null);
+  const [sceneReady, setSceneReady] = useState(false);
+  const [fallbackMode, setFallbackMode] = useState(false);
+
+  const isFocused = focused !== null;
+
+  // =========================================================
+  // CALLBACK
+  // =========================================================
+
   useEffect(() => {
     onFailRef.current = onFail;
   }, [onFail]);
 
-  // Scroll-based active photograph navigation.
-  useScene(root, ({ root: scene }) => {
-    ScrollTrigger.create({
-      trigger: scene,
-      start: 'top top',
-      end: 'bottom bottom',
-      onUpdate: (self) => {
-        const index = Math.round(self.progress * last);
+  // =========================================================
+  // LOCK SCROLL WITHOUT POSITION FIXED
+  // =========================================================
 
-        setActive((previous) =>
-          previous === index ? previous : index
-        );
-      },
-    });
-  });
+  useEffect(() => {
+    if (!isFocused) return;
 
-  // Three.js photography exhibition.
+    const html = document.documentElement;
+    const body = document.body;
+
+    const previous = {
+      htmlOverflow: html.style.overflow,
+      htmlOverscroll: html.style.overscrollBehavior,
+      bodyOverflow: body.style.overflow,
+      bodyOverscroll: body.style.overscrollBehavior,
+      bodyPaddingRight: body.style.paddingRight,
+    };
+
+    const scrollbarWidth = Math.max(
+      0,
+      window.innerWidth - html.clientWidth
+    );
+
+    const currentPadding =
+      Number.parseFloat(
+        window.getComputedStyle(body).paddingRight
+      ) || 0;
+
+    html.style.overflow = 'hidden';
+    html.style.overscrollBehavior = 'none';
+
+    body.style.overflow = 'hidden';
+    body.style.overscrollBehavior = 'none';
+
+    // Preserve the viewport width when the scrollbar disappears.
+    if (scrollbarWidth > 0) {
+      body.style.paddingRight =
+        `${currentPadding + scrollbarWidth}px`;
+    }
+
+    return () => {
+      html.style.overflow = previous.htmlOverflow;
+      html.style.overscrollBehavior =
+        previous.htmlOverscroll;
+
+      body.style.overflow = previous.bodyOverflow;
+      body.style.overscrollBehavior =
+        previous.bodyOverscroll;
+
+      body.style.paddingRight =
+        previous.bodyPaddingRight;
+    };
+  }, [isFocused]);
+
+  // =========================================================
+  // ESCAPE KEY
+  // =========================================================
+
+  useEffect(() => {
+    if (focused === null) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+
+      event.preventDefault();
+
+      if (fallbackMode) {
+        setFocused(null);
+        return;
+      }
+
+      returnToGalleryRef.current?.();
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [focused, fallbackMode]);
+
+  // =========================================================
+  // THREE.JS SCENE
+  // =========================================================
+
   useEffect(() => {
     const section = root.current;
     const box = host.current;
@@ -69,23 +306,281 @@ export function ExhibitionHall({ onFail }: ExhibitionHallProps) {
     if (!section || !box || total === 0) return;
 
     let cancelled = false;
-    let started = false;
+    let disposed = false;
 
-    let dispose = () => {};
+    let renderer: import('three').WebGLRenderer | null = null;
+    let scene: import('three').Scene | null = null;
+    let canvas: HTMLCanvasElement | null = null;
+
+    let animationFrame = 0;
+
     let loadedTextures: import('three').Texture[] = [];
+
+    let resizeObserver: ResizeObserver | null = null;
+
+    let detachEvents = () => {};
+
+    // =======================================================
+    // DISPOSE
+    // =======================================================
+
+    const dispose = () => {
+      if (disposed) return;
+
+      disposed = true;
+
+      cancelAnimationFrame(animationFrame);
+
+      resizeObserver?.disconnect();
+
+      detachEvents();
+
+      if (scene) {
+        const geometries = new Set<
+          import('three').BufferGeometry
+        >();
+
+        const materials = new Set<
+          import('three').Material
+        >();
+
+        scene.traverse((object) => {
+          const mesh = object as import('three').Mesh;
+
+          if (!mesh.isMesh) return;
+
+          geometries.add(mesh.geometry);
+
+          const meshMaterials = Array.isArray(mesh.material)
+            ? mesh.material
+            : [mesh.material];
+
+          meshMaterials.forEach((material) => {
+            materials.add(material);
+          });
+        });
+
+        geometries.forEach((geometry) => {
+          geometry.dispose();
+        });
+
+        materials.forEach((material) => {
+          material.dispose();
+        });
+      }
+
+      loadedTextures.forEach((texture) => {
+        texture.dispose();
+      });
+
+      loadedTextures = [];
+
+      renderer?.dispose();
+      renderer?.forceContextLoss();
+
+      canvas?.remove();
+
+      renderer = null;
+      scene = null;
+      canvas = null;
+
+      returnToGalleryRef.current = null;
+    };
+
+    // =======================================================
+    // FALLBACK TEXTURE
+    // =======================================================
+
+    const createFallbackTexture = (
+      THREE: typeof import('three'),
+      index: number
+    ) => {
+      const textureCanvas = document.createElement('canvas');
+
+      textureCanvas.width = 640;
+      textureCanvas.height = 480;
+
+      const context = textureCanvas.getContext('2d');
+
+      if (context) {
+        const gradient = context.createLinearGradient(
+          0,
+          0,
+          640,
+          480
+        );
+
+        gradient.addColorStop(0, '#9a8060');
+        gradient.addColorStop(0.5, '#d0b894');
+        gradient.addColorStop(1, '#51483a');
+
+        context.fillStyle = gradient;
+        context.fillRect(0, 0, 640, 480);
+
+        context.strokeStyle = 'rgba(255,255,255,0.3)';
+        context.lineWidth = 2;
+
+        context.beginPath();
+        context.arc(320, 220, 100, 0, Math.PI * 2);
+        context.stroke();
+
+        context.beginPath();
+        context.arc(320, 220, 145, 0, Math.PI * 2);
+        context.stroke();
+
+        context.fillStyle = '#f1e7d5';
+        context.font = '500 30px Georgia';
+        context.textAlign = 'center';
+
+        context.fillText(
+          `ARTWORK ${pad(index + 1)}`,
+          320,
+          410
+        );
+      }
+
+      const texture = new THREE.CanvasTexture(textureCanvas);
+
+      texture.colorSpace = THREE.SRGBColorSpace;
+
+      return texture;
+    };
+
+    // =======================================================
+    // LOAD PHOTOS
+    // =======================================================
+
+    const loadTextures = async (
+      THREE: typeof import('three')
+    ) => {
+      const loader = new THREE.TextureLoader();
+
+      return Promise.all(
+        galleryFrames.map(async (_, index) => {
+          try {
+            const src = getArtworkSrc(index);
+
+            if (!src) {
+              throw new Error('Artwork image path is empty.');
+            }
+
+            return await loader.loadAsync(src);
+          } catch (error) {
+            console.warn(
+              `Artwork ${index + 1} could not be loaded:`,
+              error
+            );
+
+            return createFallbackTexture(THREE, index);
+          }
+        })
+      );
+    };
+
+    // =======================================================
+    // CREATE ARTWORK LABEL TEXTURE
+    // =======================================================
+
+    const createLabelTexture = (
+      THREE: typeof import('three'),
+      info: ArtworkInfo,
+      index: number
+    ) => {
+      const labelCanvas = document.createElement('canvas');
+
+      labelCanvas.width = 1200;
+      labelCanvas.height = 220;
+
+      const context = labelCanvas.getContext('2d');
+
+      if (context) {
+        const rtl = dirRef.current === 'rtl';
+
+        context.clearRect(
+          0,
+          0,
+          labelCanvas.width,
+          labelCanvas.height
+        );
+
+        context.fillStyle = '#25241f';
+
+        context.fillRect(
+          0,
+          0,
+          labelCanvas.width,
+          labelCanvas.height
+        );
+
+        context.strokeStyle = '#b69a72';
+        context.lineWidth = 5;
+
+        context.strokeRect(
+          4,
+          4,
+          labelCanvas.width - 8,
+          labelCanvas.height - 8
+        );
+
+        context.textBaseline = 'middle';
+        context.textAlign = 'center';
+        context.direction = rtl ? 'rtl' : 'ltr';
+
+        // Artwork number.
+        context.fillStyle = '#d3b994';
+        context.font = '600 30px Arial';
+
+        context.fillText(
+          pad(index + 1),
+          90,
+          68
+        );
+
+        // Artwork title.
+        context.fillStyle = '#f4f0e8';
+        context.font = '600 43px Arial';
+
+        context.fillText(
+          info.title,
+          620,
+          75,
+          1050
+        );
+
+        // Photographer line.
+        context.fillStyle = '#c1ad8e';
+        context.font = '400 29px Arial';
+
+        const photographerText = rtl
+          ? `عکاس: ${info.photographer}`
+          : `PHOTO BY: ${info.photographer}`;
+
+        context.fillText(
+          photographerText,
+          620,
+          164,
+          1080
+        );
+      }
+
+      const texture = new THREE.CanvasTexture(labelCanvas);
+
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.anisotropy = 4;
+
+      return texture;
+    };
+
+    // =======================================================
+    // INITIALIZE
+    // =======================================================
 
     const start = async () => {
       const THREE = await import('three');
 
-      const loader = new THREE.TextureLoader();
+      if (cancelled) return;
 
-      const textures = await Promise.all(
-        galleryFrames.map((frame) =>
-          loader.loadAsync(
-            `${import.meta.env.BASE_URL}images/${frame.image.src}.webp`
-          )
-        )
-      );
+      const textures = await loadTextures(THREE);
 
       loadedTextures = textures;
 
@@ -95,106 +590,179 @@ export function ExhibitionHall({ onFail }: ExhibitionHallProps) {
         return;
       }
 
-      // Renderer.
-      const renderer = new THREE.WebGLRenderer({
+      // =====================================================
+      // RENDERER
+      // =====================================================
+
+      const rendererInstance = new THREE.WebGLRenderer({
         antialias: true,
         alpha: false,
         powerPreference: 'high-performance',
       });
 
-      renderer.setPixelRatio(
+      renderer = rendererInstance;
+
+      rendererInstance.setPixelRatio(
         Math.min(window.devicePixelRatio || 1, 1.5)
       );
 
-      renderer.setClearColor(0x191a18, 1);
+      rendererInstance.setClearColor(0x191a18, 1);
 
-      renderer.outputColorSpace = THREE.SRGBColorSpace;
-      renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.15;
+      rendererInstance.outputColorSpace =
+        THREE.SRGBColorSpace;
 
-      // Scene.
-      const scene = new THREE.Scene();
+      rendererInstance.toneMapping =
+        THREE.ACESFilmicToneMapping;
 
-      scene.background = new THREE.Color(0x191a18);
+      rendererInstance.toneMappingExposure = 1.18;
 
-      const corridorLength = Math.max(16, total * 7 + 12);
-      const corridorCenter = -(total - 1) * 7 / 2;
+      // =====================================================
+      // SCENE
+      // =====================================================
 
-      scene.fog = new THREE.Fog(
-        0x191a18,
+      const sceneInstance = new THREE.Scene();
+
+      scene = sceneInstance;
+
+      sceneInstance.background = new THREE.Color(0x191a18);
+
+      const corridorLength = Math.max(
         22,
-        corridorLength + 30
+        total * 7 + 14
       );
 
-      // Camera.
+      const corridorCenter =
+        -((total - 1) * 7) / 2;
+
+      const endZ =
+        -((total - 1) * 7 + 6);
+
+      sceneInstance.fog = new THREE.Fog(
+        0x191a18,
+        24,
+        corridorLength + 28
+      );
+
+      // =====================================================
+      // CAMERA
+      // =====================================================
+
       const camera = new THREE.PerspectiveCamera(
-        39,
+        40,
         1,
         0.1,
         corridorLength + 50
       );
 
-      // Lighting.
-      const ambient = new THREE.AmbientLight(0xffffff, 1.35);
-      scene.add(ambient);
+      camera.up.set(0, 1, 0);
+
+      // =====================================================
+      // LIGHTING
+      // =====================================================
+
+      sceneInstance.add(
+        new THREE.AmbientLight(0xffffff, 1.3)
+      );
 
       const hemisphere = new THREE.HemisphereLight(
-        0xfff4e3,
-        0x252522,
-        1.2
+        0xfff3df,
+        0x242522,
+        1.3
       );
 
-      scene.add(hemisphere);
+      sceneInstance.add(hemisphere);
 
       const directional = new THREE.DirectionalLight(
-        0xffedcf,
-        1.8
+        0xffe6c6,
+        1.65
       );
 
-      directional.position.set(-2, 5, 4);
-      scene.add(directional);
+      directional.position.set(-2, 6, 4);
 
-      // Gallery materials.
+      sceneInstance.add(directional);
+
+      const softFill = new THREE.DirectionalLight(
+        0xd8d9dc,
+        0.35
+      );
+
+      softFill.position.set(3, 3, -6);
+
+      sceneInstance.add(softFill);
+
+      // =====================================================
+      // MATERIALS
+      // =====================================================
+
       const wallMaterial = new THREE.MeshStandardMaterial({
-        color: 0xd8d0c3,
-        roughness: 0.92,
+        color: 0xd9d0c0,
+        roughness: 0.94,
       });
 
       const floorMaterial = new THREE.MeshStandardMaterial({
-        color: 0x292927,
+        color: 0x292a27,
         roughness: 0.82,
         metalness: 0.08,
       });
 
+      const runnerMaterial = new THREE.MeshStandardMaterial({
+        color: 0x35342f,
+        roughness: 0.72,
+        metalness: 0.12,
+      });
+
       const ceilingMaterial = new THREE.MeshStandardMaterial({
-        color: 0x292a27,
+        color: 0x242521,
         roughness: 1,
       });
 
-      const baseboardMaterial = new THREE.MeshStandardMaterial({
-        color: 0x766e61,
-        roughness: 0.65,
-        metalness: 0.15,
-      });
+      const baseboardMaterial =
+        new THREE.MeshStandardMaterial({
+          color: 0x786f60,
+          roughness: 0.62,
+          metalness: 0.18,
+        });
 
       const frameMaterial = new THREE.MeshStandardMaterial({
-        color: 0x282522,
-        roughness: 0.4,
-        metalness: 0.35,
+        color: 0x24221e,
+        roughness: 0.38,
+        metalness: 0.42,
       });
 
       const metalMaterial = new THREE.MeshStandardMaterial({
-        color: 0xa58c67,
-        roughness: 0.32,
-        metalness: 0.72,
+        color: 0xb69a70,
+        roughness: 0.3,
+        metalness: 0.76,
       });
 
+      const darkMetalMaterial =
+        new THREE.MeshStandardMaterial({
+          color: 0x37342d,
+          roughness: 0.38,
+          metalness: 0.65,
+        });
+
       const paperMaterial = new THREE.MeshStandardMaterial({
-        color: 0xf5f1e8,
+        color: 0xf3efe7,
         roughness: 0.96,
       });
 
-      // Helper for architectural objects.
+      const woodMaterial = new THREE.MeshStandardMaterial({
+        color: 0x594634,
+        roughness: 0.66,
+      });
+
+      const ledMaterial = new THREE.MeshStandardMaterial({
+        color: 0xffe4bd,
+        emissive: 0xffc777,
+        emissiveIntensity: 1.3,
+        roughness: 0.35,
+      });
+
+      // =====================================================
+      // ARCHITECTURE HELPER
+      // =====================================================
+
       const addBox = (
         width: number,
         height: number,
@@ -205,17 +773,25 @@ export function ExhibitionHall({ onFail }: ExhibitionHallProps) {
         z: number
       ) => {
         const mesh = new THREE.Mesh(
-          new THREE.BoxGeometry(width, height, depth),
+          new THREE.BoxGeometry(
+            width,
+            height,
+            depth
+          ),
           material
         );
 
         mesh.position.set(x, y, z);
-        scene.add(mesh);
+
+        sceneInstance.add(mesh);
 
         return mesh;
       };
 
-      // Gallery floor.
+      // =====================================================
+      // FLOOR
+      // =====================================================
+
       addBox(
         8.5,
         0.16,
@@ -226,7 +802,32 @@ export function ExhibitionHall({ onFail }: ExhibitionHallProps) {
         corridorCenter
       );
 
-      // Ceiling.
+      addBox(
+        2.25,
+        0.012,
+        corridorLength - 1.2,
+        runnerMaterial,
+        0,
+        0.009,
+        corridorCenter
+      );
+
+      [-1.15, 1.15].forEach((x) => {
+        addBox(
+          0.025,
+          0.012,
+          corridorLength - 1.2,
+          metalMaterial,
+          x,
+          0.016,
+          corridorCenter
+        );
+      });
+
+      // =====================================================
+      // CEILING
+      // =====================================================
+
       addBox(
         8.5,
         0.12,
@@ -237,7 +838,34 @@ export function ExhibitionHall({ onFail }: ExhibitionHallProps) {
         corridorCenter
       );
 
-      // Left and right gallery walls.
+      [-2.65, 2.65].forEach((x) => {
+        addBox(
+          0.035,
+          0.025,
+          corridorLength - 1.4,
+          ledMaterial,
+          x,
+          4.555,
+          corridorCenter
+        );
+      });
+
+      [-1.15, 1.15].forEach((x) => {
+        addBox(
+          0.055,
+          0.055,
+          corridorLength - 1,
+          metalMaterial,
+          x,
+          4.49,
+          corridorCenter
+        );
+      });
+
+      // =====================================================
+      // WALLS
+      // =====================================================
+
       addBox(
         0.14,
         4.7,
@@ -258,79 +886,169 @@ export function ExhibitionHall({ onFail }: ExhibitionHallProps) {
         corridorCenter
       );
 
-      // Architectural baseboards.
-      addBox(
-        0.08,
-        0.2,
-        corridorLength,
-        baseboardMaterial,
-        -4.15,
-        0.1,
-        corridorCenter
-      );
-
-      addBox(
-        0.08,
-        0.2,
-        corridorLength,
-        baseboardMaterial,
-        4.15,
-        0.1,
-        corridorCenter
-      );
-
-      // Ceiling lighting tracks.
-      addBox(
-        0.055,
-        0.055,
-        corridorLength - 1,
-        metalMaterial,
-        -1.15,
-        4.49,
-        corridorCenter
-      );
-
-      addBox(
-        0.055,
-        0.055,
-        corridorLength - 1,
-        metalMaterial,
-        1.15,
-        4.49,
-        corridorCenter
-      );
-
-      // Subtle floor inlays.
-      const floorLineMaterial = new THREE.MeshStandardMaterial({
-        color: 0x41403a,
-        roughness: 0.55,
-        metalness: 0.25,
-      });
-
-      [-1.6, 0, 1.6].forEach((x) => {
+      [-1, 1].forEach((side) => {
         addBox(
-          0.012,
-          0.008,
+          0.08,
+          0.2,
+          corridorLength,
+          baseboardMaterial,
+          side * 4.15,
+          0.1,
+          corridorCenter
+        );
+
+        addBox(
+          0.045,
+          0.055,
           corridorLength - 1,
-          floorLineMaterial,
-          x,
-          0.005,
+          metalMaterial,
+          side * 4.12,
+          3.98,
           corridorCenter
         );
       });
 
-      // Photography frames.
-      const prints: {
-        image: THREE.Mesh;
-        index: number;
-        side: number;
-        z: number;
-      }[] = [];
+      // =====================================================
+      // END WALL
+      // =====================================================
+
+      addBox(
+        8.5,
+        4.7,
+        0.16,
+        wallMaterial,
+        0,
+        2.3,
+        endZ
+      );
+
+      const endFrame = new THREE.Group();
+
+      const endBacking = new THREE.Mesh(
+        new THREE.BoxGeometry(2.9, 2.8, 0.13),
+        frameMaterial
+      );
+
+      endFrame.add(endBacking);
+
+      const endPaper = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.65, 2.55),
+        paperMaterial
+      );
+
+      endPaper.position.z = 0.071;
+
+      endFrame.add(endPaper);
+
+      const abstractCircle = new THREE.Mesh(
+        new THREE.CircleGeometry(0.78, 64),
+        new THREE.MeshBasicMaterial({
+          color: 0x756653,
+          toneMapped: false,
+        })
+      );
+
+      abstractCircle.position.set(0, 0.1, 0.078);
+
+      endFrame.add(abstractCircle);
+
+      const abstractRing = new THREE.Mesh(
+        new THREE.TorusGeometry(
+          0.93,
+          0.025,
+          12,
+          96
+        ),
+        metalMaterial
+      );
+
+      abstractRing.position.set(0, 0.1, 0.095);
+
+      endFrame.add(abstractRing);
+
+      endFrame.position.set(
+        0,
+        2.45,
+        endZ + 0.12
+      );
+
+      sceneInstance.add(endFrame);
+
+      // =====================================================
+      // BENCHES
+      // =====================================================
+
+      const addBench = (x: number, z: number) => {
+        const bench = new THREE.Group();
+
+        const seat = new THREE.Mesh(
+          new THREE.BoxGeometry(0.72, 0.13, 1.55),
+          woodMaterial
+        );
+
+        seat.position.y = 0.48;
+
+        bench.add(seat);
+
+        [-0.57, 0.57].forEach((legZ) => {
+          [-0.24, 0.24].forEach((legX) => {
+            const leg = new THREE.Mesh(
+              new THREE.BoxGeometry(
+                0.075,
+                0.45,
+                0.075
+              ),
+              darkMetalMaterial
+            );
+
+            leg.position.set(
+              legX,
+              0.225,
+              legZ
+            );
+
+            bench.add(leg);
+          });
+        });
+
+        bench.position.set(x, 0, z);
+
+        sceneInstance.add(bench);
+      };
+
+      for (let i = 0; i < Math.floor(total / 2); i++) {
+        const side = i % 2 === 0 ? -1 : 1;
+
+        addBench(
+          side * 2.75,
+          -(i * 14 + 3.5)
+        );
+      }
+
+      // =====================================================
+      // ARTWORKS
+      // =====================================================
+
+      const prints: ArtworkPrint[] = [];
+
+      const hitAreas: THREE.Mesh[] = [];
+
+      const labels: THREE.Group[] = [];
+
+      const hitMaterial = new THREE.MeshBasicMaterial({
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0,
+        colorWrite: false,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      });
 
       textures.forEach((texture, index) => {
         texture.colorSpace = THREE.SRGBColorSpace;
+
         texture.anisotropy = Math.min(
-          renderer.capabilities.getMaxAnisotropy(),
+          rendererInstance.capabilities.getMaxAnisotropy(),
           8
         );
 
@@ -339,7 +1057,6 @@ export function ExhibitionHall({ onFail }: ExhibitionHallProps) {
             ? texture.image.width / texture.image.height
             : 1.35;
 
-        // Preserve the original image ratio.
         const maxImageWidth = 2.65;
         const maxImageHeight = 2.15;
 
@@ -351,22 +1068,26 @@ export function ExhibitionHall({ onFail }: ExhibitionHallProps) {
           imageWidth = imageHeight * imageAspect;
         }
 
-        // Realistic print and mat dimensions.
-        const matPadding = 0.2;
-        const mountWidth = imageWidth + matPadding * 2;
-        const mountHeight = imageHeight + matPadding * 2;
+        const mountPadding = 0.2;
+
+        const mountWidth =
+          imageWidth + mountPadding * 2;
+
+        const mountHeight =
+          imageHeight + mountPadding * 2;
 
         const frameWidth = mountWidth + 0.14;
         const frameHeight = mountHeight + 0.14;
-
-        const edge = 0.065;
 
         const side = index % 2 === 0 ? -1 : 1;
         const z = -index * 7;
 
         const frame = new THREE.Group();
 
-        // Frame backing.
+        // -------------------------------------------------
+        // FRAME BACKING
+        // -------------------------------------------------
+
         const backing = new THREE.Mesh(
           new THREE.BoxGeometry(
             frameWidth,
@@ -378,7 +1099,10 @@ export function ExhibitionHall({ onFail }: ExhibitionHallProps) {
 
         frame.add(backing);
 
-        // Fine art paper mount.
+        // -------------------------------------------------
+        // PAPER MOUNT
+        // -------------------------------------------------
+
         const mount = new THREE.Mesh(
           new THREE.PlaneGeometry(
             mountWidth,
@@ -388,9 +1112,13 @@ export function ExhibitionHall({ onFail }: ExhibitionHallProps) {
         );
 
         mount.position.z = 0.055;
+
         frame.add(mount);
 
-        // Actual photograph.
+        // -------------------------------------------------
+        // PHOTO
+        // -------------------------------------------------
+
         const image = new THREE.Mesh(
           new THREE.PlaneGeometry(
             imageWidth,
@@ -399,17 +1127,26 @@ export function ExhibitionHall({ onFail }: ExhibitionHallProps) {
           new THREE.MeshBasicMaterial({
             map: texture,
             toneMapped: false,
+            side: THREE.DoubleSide,
           })
         );
 
         image.position.z = 0.063;
-        image.userData.index = index;
 
         frame.add(image);
 
-        // Four metallic frame edges.
+        // -------------------------------------------------
+        // METAL FRAME EDGES
+        // -------------------------------------------------
+
+        const edge = 0.065;
+
         const top = new THREE.Mesh(
-          new THREE.BoxGeometry(frameWidth, edge, 0.12),
+          new THREE.BoxGeometry(
+            frameWidth,
+            edge,
+            0.12
+          ),
           metalMaterial
         );
 
@@ -420,7 +1157,11 @@ export function ExhibitionHall({ onFail }: ExhibitionHallProps) {
         );
 
         const bottom = new THREE.Mesh(
-          new THREE.BoxGeometry(frameWidth, edge, 0.12),
+          new THREE.BoxGeometry(
+            frameWidth,
+            edge,
+            0.12
+          ),
           metalMaterial
         );
 
@@ -431,7 +1172,11 @@ export function ExhibitionHall({ onFail }: ExhibitionHallProps) {
         );
 
         const left = new THREE.Mesh(
-          new THREE.BoxGeometry(edge, frameHeight, 0.12),
+          new THREE.BoxGeometry(
+            edge,
+            frameHeight,
+            0.12
+          ),
           metalMaterial
         );
 
@@ -442,7 +1187,11 @@ export function ExhibitionHall({ onFail }: ExhibitionHallProps) {
         );
 
         const right = new THREE.Mesh(
-          new THREE.BoxGeometry(edge, frameHeight, 0.12),
+          new THREE.BoxGeometry(
+            edge,
+            frameHeight,
+            0.12
+          ),
           metalMaterial
         );
 
@@ -454,9 +1203,12 @@ export function ExhibitionHall({ onFail }: ExhibitionHallProps) {
 
         frame.add(top, bottom, left, right);
 
-        // Attach the photograph to the appropriate wall.
+        // -------------------------------------------------
+        // FRAME POSITION
+        // -------------------------------------------------
+
         frame.position.set(
-          side * 4.12,
+          side * 4.08,
           2.1,
           z
         );
@@ -466,23 +1218,134 @@ export function ExhibitionHall({ onFail }: ExhibitionHallProps) {
             ? Math.PI / 2
             : -Math.PI / 2;
 
-        scene.add(frame);
+        sceneInstance.add(frame);
+
+        // -------------------------------------------------
+        // LABEL
+        // -------------------------------------------------
+
+        const labelHeight = 0.46;
+        const labelGap = 0.14;
+
+        const labelWidth = Math.min(
+          frameWidth,
+          2.8
+        );
+
+        const labelGroup = new THREE.Group();
+
+        const labelBacking = new THREE.Mesh(
+          new THREE.BoxGeometry(
+            labelWidth,
+            labelHeight,
+            0.055
+          ),
+          darkMetalMaterial
+        );
+
+        labelGroup.add(labelBacking);
+
+        const info = getArtworkInfo(
+          index,
+          copyRef.current.titles[index] ?? '',
+          dirRef.current === 'rtl'
+        );
+
+        const labelTexture = createLabelTexture(
+          THREE,
+          info,
+          index
+        );
+
+        loadedTextures.push(labelTexture);
+
+        const labelText = new THREE.Mesh(
+          new THREE.PlaneGeometry(
+            labelWidth - 0.08,
+            labelHeight - 0.08
+          ),
+          new THREE.MeshBasicMaterial({
+            map: labelTexture,
+            transparent: true,
+            toneMapped: false,
+            side: THREE.DoubleSide,
+            depthWrite: false,
+          })
+        );
+
+        labelText.position.z = 0.031;
+
+        labelGroup.add(labelText);
+
+        // Center the label below the frame.
+        labelGroup.position.set(
+          0,
+          -(frameHeight / 2 + labelGap + labelHeight / 2),
+          0.09
+        );
+
+        labelGroup.visible = false;
+
+        frame.add(labelGroup);
+
+        labels.push(labelGroup);
+
+        // -------------------------------------------------
+        // HIT AREA
+        //
+        // Includes both photograph and its label.
+        // Clicking the label also selects the photograph.
+        // -------------------------------------------------
+
+        const hitHeight =
+          frameHeight + labelGap + labelHeight + 0.1;
+
+        const hitArea = new THREE.Mesh(
+          new THREE.PlaneGeometry(
+            Math.max(frameWidth + 0.24, labelWidth + 0.2),
+            hitHeight
+          ),
+          hitMaterial
+        );
+
+        hitArea.position.set(
+          0,
+          -(labelGap + labelHeight) / 2,
+          0.16
+        );
+
+        hitArea.userData.artworkIndex = index;
+
+        frame.add(hitArea);
+
+        hitAreas.push(hitArea);
+
+        // -------------------------------------------------
+        // PRINT DATA
+        // -------------------------------------------------
 
         prints.push({
           image,
-          index,
+          label: labelGroup,
           side,
           z,
+          width: frameWidth,
+          height: frameHeight,
+          labelHeight,
+          labelGap,
         });
 
-        // Individual gallery spotlight.
+        // -------------------------------------------------
+        // SPOTLIGHT
+        // -------------------------------------------------
+
         const spotlight = new THREE.SpotLight(
           0xffe7c7,
-          22,
-          11,
-          Math.PI / 5,
-          0.75,
-          1.5
+          20,
+          12,
+          Math.PI / 6,
+          0.72,
+          1.4
         );
 
         spotlight.position.set(
@@ -492,16 +1355,55 @@ export function ExhibitionHall({ onFail }: ExhibitionHallProps) {
         );
 
         spotlight.target.position.set(
-          side * 4.0,
+          side * 4,
           2.05,
           z
         );
 
-        scene.add(spotlight);
-        scene.add(spotlight.target);
+        sceneInstance.add(spotlight);
+        sceneInstance.add(spotlight.target);
+
+        const housing = new THREE.Mesh(
+          new THREE.CylinderGeometry(
+            0.07,
+            0.11,
+            0.18,
+            16
+          ),
+          darkMetalMaterial
+        );
+
+        housing.position.set(
+          side * 2.6,
+          4.34,
+          z + 1.1
+        );
+
+        sceneInstance.add(housing);
+
+        const reflector = new THREE.Mesh(
+          new THREE.CylinderGeometry(
+            0.035,
+            0.06,
+            0.018,
+            16
+          ),
+          ledMaterial
+        );
+
+        reflector.position.set(
+          side * 2.6,
+          4.245,
+          z + 1.1
+        );
+
+        sceneInstance.add(reflector);
       });
 
-      // Camera stops for each photograph.
+      // =====================================================
+      // GALLERY CAMERA VIEWS
+      // =====================================================
+
       const views = prints.map(({ side, z }) => ({
         eye: new THREE.Vector3(
           side * 1.05,
@@ -516,287 +1418,735 @@ export function ExhibitionHall({ onFail }: ExhibitionHallProps) {
         ),
       }));
 
-      // Mouse interaction.
-      const mouse = new THREE.Vector2(0, 0);
+      // =====================================================
+      // CAMERA STATE
+      // =====================================================
+
+      let selectedArtwork: number | null = null;
+
+      let pinnedProgress = 0;
+
+      let cameraTransition: CameraTransition | null = null;
+
+      const currentLookTarget =
+        views[0].target.clone();
+
+      const pointer = new THREE.Vector2();
 
       const raycaster = new THREE.Raycaster();
 
-      const imageMeshes = prints.map((print) => print.image);
+      let hoveredArtwork: number | null = null;
 
-      const target = new THREE.Vector3();
+      // =====================================================
+      // SCROLL PROGRESS
+      // =====================================================
 
-      let animationFrame = 0;
-
-      // Main render function.
-      const draw = () => {
-        animationFrame = 0;
-
-        if (cancelled) return;
+      const getScrollProgress = () => {
+        if (last === 0) return 0;
 
         const rect = section.getBoundingClientRect();
 
+        const scrollDistance = Math.max(
+          1,
+          section.offsetHeight - window.innerHeight
+        );
+
+        return THREE.MathUtils.clamp(
+          (-rect.top / scrollDistance) * last,
+          0,
+          last
+        );
+      };
+
+      // =====================================================
+      // CAMERA VIEW AT SCROLL POSITION
+      // =====================================================
+
+      const getViewAtProgress = (progress: number) => {
+        const safeProgress = THREE.MathUtils.clamp(
+          progress,
+          0,
+          last
+        );
+
+        if (last === 0) {
+          return {
+            eye: views[0].eye.clone(),
+            target: views[0].target.clone(),
+          };
+        }
+
+        const segment = Math.min(
+          last - 1,
+          Math.floor(safeProgress)
+        );
+
+        const nextSegment = Math.min(
+          segment + 1,
+          last
+        );
+
+        const blend = THREE.MathUtils.smoothstep(
+          safeProgress - segment,
+          0,
+          1
+        );
+
+        return {
+          eye: views[segment].eye.clone().lerp(
+            views[nextSegment].eye,
+            blend
+          ),
+
+          target: views[segment].target.clone().lerp(
+            views[nextSegment].target,
+            blend
+          ),
+        };
+      };
+
+      // =====================================================
+      // NORMAL GALLERY CAMERA
+      // =====================================================
+
+      const applyGalleryCamera = () => {
         if (
-          rect.bottom < 0 ||
-          rect.top > window.innerHeight
+          selectedArtwork !== null ||
+          cameraTransition !== null
         ) {
           return;
         }
 
-        const scrollDistance = Math.max(
-          1,
-          rect.height - window.innerHeight
+        const view = getViewAtProgress(
+          getScrollProgress()
         );
 
-        const scrollProgress = Math.min(
-          last,
-          Math.max(0, (-rect.top / scrollDistance) * last)
-        );
+        camera.position.copy(view.eye);
 
-        const segment =
-          last > 0
-            ? Math.min(last - 1, Math.floor(scrollProgress))
-            : 0;
+        currentLookTarget.copy(view.target);
 
-        const nextSegment = Math.min(segment + 1, last);
+        camera.lookAt(currentLookTarget);
 
-        const blend =
-          last > 0
-            ? THREE.MathUtils.smoothstep(
-                scrollProgress - segment,
-                0,
-                1
-              )
-            : 0;
+        camera.updateMatrixWorld(true);
 
-        // Smooth movement between photograph positions.
-        camera.position.lerpVectors(
-          views[segment].eye,
-          views[nextSegment].eye,
-          blend
-        );
-
-        // Subtle interactive camera movement.
-        camera.position.x += mouse.x * 0.12;
-        camera.position.y += mouse.y * 0.08;
-
-        target.lerpVectors(
-          views[segment].target,
-          views[nextSegment].target,
-          blend
-        );
-
-        camera.lookAt(target);
-
-        renderer.render(scene, camera);
+        sceneInstance.updateMatrixWorld(true);
       };
 
-      const scheduleRender = () => {
-        if (!animationFrame && !cancelled) {
-          animationFrame = requestAnimationFrame(draw);
+      // =====================================================
+      // FIT CAMERA TO PHOTO AND LABEL
+      // =====================================================
+
+      const getFocusView = (print: ArtworkPrint) => {
+        sceneInstance.updateMatrixWorld(true);
+
+        // Read the real world transform of the artwork.
+        // This works for both left and right wall paintings.
+        const imagePosition = print.image.getWorldPosition(
+          new THREE.Vector3()
+        );
+
+        const imageQuaternion = print.image.getWorldQuaternion(
+          new THREE.Quaternion()
+        );
+
+        // The local +Z direction is the front of the image.
+        const frontNormal = new THREE.Vector3(0, 0, 1)
+          .applyQuaternion(imageQuaternion)
+          .normalize();
+
+        // The label extends below the frame.
+        // Shift the target down so both stay in view.
+        const labelExtension =
+          print.labelGap + print.labelHeight;
+
+        const target = imagePosition.clone();
+
+        target.y -= labelExtension / 2;
+
+        const focusDistance = 4.1;
+
+        // Position camera in front of the actual image surface.
+        const position = target.clone().addScaledVector(
+          frontNormal,
+          focusDistance
+        );
+
+        // Total vertical content includes the label.
+        const totalHeight =
+          print.height +
+          print.labelGap +
+          print.labelHeight;
+
+        const padding = 1.12;
+
+        const halfHeight =
+          (totalHeight * 0.5 * padding) /
+          focusDistance;
+
+        const halfWidth =
+          (print.width * 0.5 * padding) /
+          (focusDistance * Math.max(camera.aspect, 0.1));
+
+        const requiredTangent = Math.max(
+          halfHeight,
+          halfWidth
+        );
+
+        const requiredFov = THREE.MathUtils.radToDeg(
+          2 * Math.atan(requiredTangent)
+        );
+
+        const fov = THREE.MathUtils.clamp(
+          requiredFov + 3,
+          38,
+          86
+        );
+
+        return {
+          position,
+          target,
+          fov,
+        };
+      };
+
+      // =====================================================
+      // CAMERA ANIMATION
+      // =====================================================
+
+      const animateCameraTo = (
+        position: THREE.Vector3,
+        target: THREE.Vector3,
+        duration: number,
+        fov: number,
+        onComplete?: () => void
+      ) => {
+        cameraTransition = {
+          startedAt: performance.now(),
+          duration,
+
+          fromPosition: camera.position.clone(),
+          toPosition: position.clone(),
+
+          fromTarget: currentLookTarget.clone(),
+          toTarget: target.clone(),
+
+          fromFov: camera.fov,
+          toFov: fov,
+
+          onComplete,
+        };
+      };
+
+      // =====================================================
+      // HOVER LABEL
+      // =====================================================
+
+      const setHoveredArtwork = (
+        index: number | null
+      ) => {
+        if (hoveredArtwork === index) return;
+
+        hoveredArtwork = index;
+
+        labels.forEach((label, labelIndex) => {
+          label.visible = labelIndex === index;
+        });
+
+        rendererInstance.domElement.style.cursor =
+          index === null ? 'grab' : 'pointer';
+      };
+
+      // =====================================================
+      // OPEN ARTWORK
+      // =====================================================
+
+      const focusArtwork = (index: number) => {
+        if (
+          selectedArtwork !== null ||
+          cameraTransition !== null ||
+          index < 0 ||
+          index >= prints.length
+        ) {
+          return;
         }
+
+        const print = prints[index];
+
+        if (!print) return;
+
+        // Make sure camera and object matrices are current.
+        applyGalleryCamera();
+
+        sceneInstance.updateMatrixWorld(true);
+
+        // Store the exact gallery scroll position.
+        pinnedProgress = getScrollProgress();
+
+        selectedArtwork = index;
+
+        pointer.set(0, 0);
+
+        // Keep the selected artwork label visible.
+        setHoveredArtwork(index);
+
+        setActive(index);
+        setFocused(index);
+
+        rendererInstance.domElement.style.cursor =
+          'default';
+
+        // Camera placement is derived from the artwork's
+        // actual world orientation, not a hard-coded side.
+        const focus = getFocusView(print);
+
+        animateCameraTo(
+          focus.position,
+          focus.target,
+          1350,
+          focus.fov
+        );
       };
 
-      // Update the pointer position for raycasting.
+      // =====================================================
+      // BACK TO GALLERY
+      // =====================================================
+
+      returnToGalleryRef.current = () => {
+        if (
+          selectedArtwork === null ||
+          cameraTransition !== null
+        ) {
+          return;
+        }
+
+        const view = getViewAtProgress(pinnedProgress);
+
+        animateCameraTo(
+          view.eye,
+          view.target,
+          1100,
+          40,
+          () => {
+            selectedArtwork = null;
+
+            pointer.set(0, 0);
+
+            setHoveredArtwork(null);
+
+            setFocused(null);
+
+            rendererInstance.domElement.style.cursor =
+              'grab';
+          }
+        );
+      };
+
+      // =====================================================
+      // POINTER COORDINATES
+      // =====================================================
+
       const updatePointer = (
         clientX: number,
         clientY: number
       ) => {
-        const rect = box.getBoundingClientRect();
+        const rect =
+          rendererInstance.domElement.getBoundingClientRect();
 
-        mouse.set(
+        if (rect.width <= 0 || rect.height <= 0) return;
+
+        pointer.set(
           ((clientX - rect.left) / rect.width) * 2 - 1,
           -(((clientY - rect.top) / rect.height) * 2 - 1)
         );
       };
 
-      // Find a clicked photograph.
-      const pick = () => {
-        raycaster.setFromCamera(mouse, camera);
+      // =====================================================
+      // RAYCAST
+      // =====================================================
 
-        return raycaster.intersectObjects(
-          imageMeshes,
-          false
-        )[0];
+      const pickArtwork = () => {
+        camera.updateMatrixWorld(true);
+
+        sceneInstance.updateMatrixWorld(true);
+
+        raycaster.setFromCamera(pointer, camera);
+
+        const intersections =
+          raycaster.intersectObjects(hitAreas, false);
+
+        return intersections[0] ?? null;
       };
 
-      const move = (event: PointerEvent) => {
-        updatePointer(event.clientX, event.clientY);
+      // =====================================================
+      // POINTER MOVE
+      // =====================================================
 
-        box.style.cursor = pick() ? 'zoom-in' : 'grab';
+      const handlePointerMove = (event: PointerEvent) => {
+        if (
+          selectedArtwork !== null ||
+          cameraTransition !== null
+        ) {
+          return;
+        }
 
-        scheduleRender();
-      };
+        updatePointer(
+          event.clientX,
+          event.clientY
+        );
 
-      const leave = () => {
-        mouse.set(0, 0);
-        box.style.cursor = 'grab';
+        applyGalleryCamera();
 
-        scheduleRender();
-      };
+        const hit = pickArtwork();
 
-      const click = (event: MouseEvent) => {
-        updatePointer(event.clientX, event.clientY);
+        const index =
+          hit?.object.userData.artworkIndex;
 
-        const hit = pick();
-
-        if (hit) {
-          const index = hit.object.userData.index;
-
-          if (typeof index === 'number') {
-            setOpened(index);
-          }
+        if (
+          typeof index === 'number' &&
+          Number.isInteger(index)
+        ) {
+          setHoveredArtwork(index);
+        } else {
+          setHoveredArtwork(null);
         }
       };
 
-      // Resize handling.
+      // =====================================================
+      // POINTER LEAVE
+      // =====================================================
+
+      const handlePointerLeave = () => {
+        if (selectedArtwork !== null) return;
+
+        pointer.set(0, 0);
+
+        setHoveredArtwork(null);
+      };
+
+      // =====================================================
+      // CLICK ARTWORK
+      // =====================================================
+
+      const handleCanvasClick = (event: MouseEvent) => {
+        if (
+          selectedArtwork !== null ||
+          cameraTransition !== null
+        ) {
+          return;
+        }
+
+        event.preventDefault();
+
+        updatePointer(
+          event.clientX,
+          event.clientY
+        );
+
+        applyGalleryCamera();
+
+        const hit = pickArtwork();
+
+        if (!hit) {
+          setHoveredArtwork(null);
+          return;
+        }
+
+        const index =
+          hit.object.userData.artworkIndex;
+
+        if (
+          typeof index === 'number' &&
+          Number.isInteger(index)
+        ) {
+          focusArtwork(index);
+        }
+      };
+
+      // =====================================================
+      // RENDER LOOP
+      // =====================================================
+
+      const tick = (time: number) => {
+        if (cancelled || disposed) return;
+
+        animationFrame = requestAnimationFrame(tick);
+
+        // -------------------------------------------------
+        // CAMERA TRANSITION
+        // -------------------------------------------------
+
+        if (cameraTransition) {
+          const transition = cameraTransition;
+
+          const elapsed =
+            time - transition.startedAt;
+
+          const progress = THREE.MathUtils.clamp(
+            elapsed / transition.duration,
+            0,
+            1
+          );
+
+          const eased =
+            progress < 0.5
+              ? 4 * progress * progress * progress
+              : 1 -
+                Math.pow(-2 * progress + 2, 3) / 2;
+
+          camera.position.lerpVectors(
+            transition.fromPosition,
+            transition.toPosition,
+            eased
+          );
+
+          currentLookTarget.lerpVectors(
+            transition.fromTarget,
+            transition.toTarget,
+            eased
+          );
+
+          camera.fov =
+            transition.fromFov +
+            (transition.toFov - transition.fromFov) *
+              eased;
+
+          camera.updateProjectionMatrix();
+
+          if (progress >= 1) {
+            camera.position.copy(
+              transition.toPosition
+            );
+
+            currentLookTarget.copy(
+              transition.toTarget
+            );
+
+            camera.fov = transition.toFov;
+
+            camera.updateProjectionMatrix();
+
+            cameraTransition = null;
+
+            transition.onComplete?.();
+          }
+        }
+
+        // -------------------------------------------------
+        // NORMAL GALLERY CAMERA
+        // -------------------------------------------------
+
+        else if (selectedArtwork === null) {
+          const view = getViewAtProgress(
+            getScrollProgress()
+          );
+
+          camera.position.copy(view.eye);
+
+          currentLookTarget.copy(view.target);
+        }
+
+        camera.lookAt(currentLookTarget);
+
+        camera.updateMatrixWorld(true);
+
+        rendererInstance.render(
+          sceneInstance,
+          camera
+        );
+      };
+
+      // =====================================================
+      // RESIZE
+      // =====================================================
+
       const resize = () => {
         const width = Math.max(1, box.clientWidth);
         const height = Math.max(1, box.clientHeight);
 
-        renderer.setSize(width, height, false);
+        rendererInstance.setSize(
+          width,
+          height,
+          false
+        );
 
         camera.aspect = width / height;
-        camera.updateProjectionMatrix();
 
-        scheduleRender();
+        camera.updateProjectionMatrix();
       };
 
-      let resizeObserver: ResizeObserver | null = null;
+      // =====================================================
+      // UPDATE ACTIVE ARTWORK
+      // =====================================================
 
-      if (typeof ResizeObserver !== 'undefined') {
-        resizeObserver = new ResizeObserver(resize);
-        resizeObserver.observe(box);
-      } else {
-        window.addEventListener('resize', resize);
-      }
+      const updateActive = () => {
+        if (selectedArtwork !== null) return;
 
-      // Mount renderer.
-      box.appendChild(renderer.domElement);
+        const index = Math.round(
+          getScrollProgress()
+        );
 
-      box.addEventListener('pointermove', move);
-      box.addEventListener('pointerleave', leave);
-      box.addEventListener('click', click);
+        setActive((previous) =>
+          previous === index ? previous : index
+        );
+      };
+
+      // =====================================================
+      // MOUNT CANVAS
+      // =====================================================
+
+      canvas = rendererInstance.domElement;
+
+      canvas.style.display = 'block';
+      canvas.style.width = '100%';
+      canvas.style.height = '100%';
+      canvas.style.cursor = 'grab';
+      canvas.style.touchAction = 'pan-y';
+
+      box.appendChild(canvas);
+
+      // =====================================================
+      // EVENTS
+      // =====================================================
+
+      canvas.addEventListener(
+        'pointermove',
+        handlePointerMove
+      );
+
+      canvas.addEventListener(
+        'pointerleave',
+        handlePointerLeave
+      );
+
+      canvas.addEventListener(
+        'click',
+        handleCanvasClick
+      );
 
       window.addEventListener(
         'scroll',
-        scheduleRender,
+        updateActive,
         { passive: true }
       );
 
-      // Initial viewport setup.
-      resize();
-      draw();
+      window.addEventListener(
+        'resize',
+        resize
+      );
 
-      // Resource cleanup.
-      dispose = () => {
-        cancelAnimationFrame(animationFrame);
+      detachEvents = () => {
+        canvas?.removeEventListener(
+          'pointermove',
+          handlePointerMove
+        );
 
-        resizeObserver?.disconnect();
-        window.removeEventListener('resize', resize);
+        canvas?.removeEventListener(
+          'pointerleave',
+          handlePointerLeave
+        );
 
-        box.removeEventListener('pointermove', move);
-        box.removeEventListener('pointerleave', leave);
-        box.removeEventListener('click', click);
+        canvas?.removeEventListener(
+          'click',
+          handleCanvasClick
+        );
 
         window.removeEventListener(
           'scroll',
-          scheduleRender
+          updateActive
         );
 
-        // Dispose all unique geometries and materials.
-        const geometries = new Set<THREE.BufferGeometry>();
-        const materials = new Set<THREE.Material>();
-
-        scene.traverse((object) => {
-          const mesh = object as THREE.Mesh;
-
-          if (!mesh.isMesh) return;
-
-          geometries.add(mesh.geometry);
-
-          const meshMaterials = Array.isArray(mesh.material)
-            ? mesh.material
-            : [mesh.material];
-
-          meshMaterials.forEach((material) => {
-            materials.add(material);
-          });
-        });
-
-        geometries.forEach((geometry) => geometry.dispose());
-        materials.forEach((material) => material.dispose());
-
-        textures.forEach((texture) => texture.dispose());
-        loadedTextures = [];
-
-        renderer.dispose();
-        renderer.forceContextLoss();
-
-        renderer.domElement.remove();
+        window.removeEventListener(
+          'resize',
+          resize
+        );
       };
-    };
 
-    // Load the Three.js scene only when the exhibition approaches.
-    let near: IntersectionObserver | null = null;
+      // =====================================================
+      // RESIZE OBSERVER
+      // =====================================================
 
-    const handleFailure = (error: unknown) => {
-      dispose();
+      if (typeof ResizeObserver !== 'undefined') {
+        resizeObserver = new ResizeObserver(resize);
 
-      loadedTextures.forEach((texture) => texture.dispose());
-      loadedTextures = [];
-
-      if (!cancelled) {
-        console.error('Three.js exhibition failed:', error);
-        onFailRef.current(true);
+        resizeObserver.observe(box);
       }
-    };
 
-    const launch = () => {
-      if (started || cancelled) return;
+      resize();
 
-      started = true;
+      updateActive();
 
-      start().catch(handleFailure);
-    };
+      // =====================================================
+      // INITIAL CAMERA
+      // =====================================================
 
-    if (typeof IntersectionObserver !== 'undefined') {
-      near = new IntersectionObserver(
-        ([entry]) => {
-          if (!entry.isIntersecting) return;
-
-          near?.disconnect();
-          launch();
-        },
-        {
-          rootMargin: '120% 0px',
-        }
+      const initialView = getViewAtProgress(
+        getScrollProgress()
       );
 
-      near.observe(section);
-    } else {
-      launch();
-    }
+      camera.position.copy(initialView.eye);
+
+      currentLookTarget.copy(initialView.target);
+
+      camera.lookAt(currentLookTarget);
+
+      camera.updateProjectionMatrix();
+      camera.updateMatrixWorld(true);
+
+      // =====================================================
+      // START RENDERING
+      // =====================================================
+
+      animationFrame = requestAnimationFrame(tick);
+
+      setSceneReady(true);
+
+      onFailRef.current(false);
+    };
+
+    // =======================================================
+    // ERROR HANDLING
+    // =======================================================
+
+    const handleFailure = (error: unknown) => {
+      console.error(
+        'Exhibition Hall initialization failed:',
+        error
+      );
+
+      dispose();
+
+      if (cancelled) return;
+
+      setFallbackMode(true);
+      setSceneReady(true);
+
+      // The internal fallback is available.
+      onFailRef.current(false);
+    };
+
+    start().catch(handleFailure);
 
     return () => {
       cancelled = true;
 
-      near?.disconnect();
-
       dispose();
 
-      loadedTextures.forEach((texture) => texture.dispose());
-      loadedTextures = [];
+      returnToGalleryRef.current = null;
     };
   }, []);
 
-  // Navigate to a specific photograph.
+  // =========================================================
+  // NAVIGATION
+  // =========================================================
+
   const go = (index: number) => {
     const section = root.current;
 
     if (
       !section ||
       index < 0 ||
-      index > last
+      index > last ||
+      focused !== null
     ) {
       return;
     }
@@ -807,9 +2157,11 @@ export function ExhibitionHall({ onFail }: ExhibitionHallProps) {
     );
 
     const sectionTop =
-      section.getBoundingClientRect().top + window.scrollY;
+      section.getBoundingClientRect().top +
+      window.scrollY;
 
-    const progress = last > 0 ? index / last : 0;
+    const progress =
+      last > 0 ? index / last : 0;
 
     window.scrollTo({
       top: sectionTop + scrollDistance * progress,
@@ -817,37 +2169,51 @@ export function ExhibitionHall({ onFail }: ExhibitionHallProps) {
     });
   };
 
-  // Lightbox navigation.
-  const step = (by: number) => {
-    setOpened((index) => {
-      if (index === null || total === 0) return index;
+  // =========================================================
+  // BACK BUTTON
+  // =========================================================
 
-      return (index + by + total) % total;
-    });
-  };
-
-  // Keyboard navigation.
-  const keys = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (
-      event.key !== 'ArrowLeft' &&
-      event.key !== 'ArrowRight'
-    ) {
+  const handleBack = () => {
+    if (fallbackMode) {
+      setFocused(null);
       return;
     }
 
-    event.preventDefault();
-
-    const forward =
-      (event.key === 'ArrowRight') === (dir === 'ltr');
-
-    step(forward ? 1 : -1);
+    returnToGalleryRef.current?.();
   };
+
+  // =========================================================
+  // DISPLAY INFORMATION
+  // =========================================================
 
   const currentTitle =
     copy.titles[active] ?? copy.galleryTitle;
 
   const currentCategory =
     copy.categories[active] ?? copy.exhibition;
+
+  const currentProgress =
+    total > 1
+      ? ((active + 1) / total) * 100
+      : 100;
+
+  const focusedTitle =
+    focused !== null
+      ? copy.titles[focused] ?? copy.galleryTitle
+      : '';
+
+  const focusedInfo =
+    focused !== null
+      ? getArtworkInfo(
+          focused,
+          focusedTitle,
+          dir === 'rtl'
+        )
+      : null;
+
+  // =========================================================
+  // UI
+  // =========================================================
 
   return (
     <section
@@ -856,6 +2222,7 @@ export function ExhibitionHall({ onFail }: ExhibitionHallProps) {
       tabIndex={-1}
       className="hall"
       data-scene
+      data-focused={focused !== null}
       style={
         {
           '--hall-count': Math.max(1, total),
@@ -864,9 +2231,9 @@ export function ExhibitionHall({ onFail }: ExhibitionHallProps) {
     >
       <div className="hall__stage">
 
-        {/* Exhibition header */}
-        <header className="hall__header">
+        {/* HEADER */}
 
+        <header className="hall__header">
           <div className="hall__header-copy">
             <p className="hall__eyebrow">
               <span className="hall__eyebrow-line" />
@@ -878,25 +2245,146 @@ export function ExhibitionHall({ onFail }: ExhibitionHallProps) {
             </h2>
           </div>
 
-          <p className="hall__header-note">
-            {copy.placeholder}
-          </p>
-
+          <div className="hall__header-note">
+            <span className="hall__note-mark" />
+            <p>{copy.placeholder}</p>
+          </div>
         </header>
 
-        {/* Interactive Three.js gallery */}
-        <div
-          ref={host}
-          className="hall__canvas"
-          aria-hidden="true"
-        />
+        {/* VISUAL */}
 
-        {/* Gallery controls */}
+        <div className="hall__visual">
+
+          {!fallbackMode && (
+            <div
+              ref={host}
+              className="hall__canvas"
+              aria-label="Interactive 3D art gallery"
+            />
+          )}
+
+          {!fallbackMode && !sceneReady && (
+            <div className="hall__loading">
+              <span className="hall__loading-spinner" />
+
+              <p>
+                {dir === 'rtl'
+                  ? 'در حال آماده‌سازی گالری...'
+                  : 'Preparing the exhibition...'}
+              </p>
+            </div>
+          )}
+
+          {/* STATIC FALLBACK */}
+
+          {fallbackMode && (
+            <div className="hall__fallback">
+              {focused === null ? (
+                <div className="hall__fallback-grid">
+                  {galleryFrames.map((frame, index) => {
+                    const title =
+                      copy.titles[index] ??
+                      `${copy.exhibition} ${pad(index + 1)}`;
+
+                    const info = getArtworkInfo(
+                      index,
+                      title,
+                      dir === 'rtl'
+                    );
+
+                    return (
+                      <button
+                        key={`${frame.image.src}-${index}`}
+                        type="button"
+                        className="hall__fallback-card"
+                        onClick={() => {
+                          setActive(index);
+                          setFocused(index);
+                        }}
+                      >
+                        <img
+                          src={getArtworkSrc(index)}
+                          alt={info.title}
+                          loading="lazy"
+                          onError={(event) => {
+                            event.currentTarget.style.opacity = '0';
+                          }}
+                        />
+
+                        <span className="hall__fallback-label">
+                          <strong>{info.title}</strong>
+                          <small>
+                            {dir === 'rtl' ? 'عکاس' : 'PHOTO BY'}:
+                            {' '}
+                            {info.photographer}
+                          </small>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="hall__fallback-focus">
+                  <img
+                    src={getArtworkSrc(focused)}
+                    alt={focusedTitle}
+                    onError={(event) => {
+                      event.currentTarget.style.opacity = '0';
+                    }}
+                  />
+
+                  {focusedInfo && (
+                    <div className="hall__fallback-focus-label">
+                      <strong>{focusedInfo.title}</strong>
+                      <span>
+                        {dir === 'rtl' ? 'عکاس' : 'PHOTO BY'}:
+                        {' '}
+                        {focusedInfo.photographer}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+        </div>
+
+        {/* BACK BUTTON */}
+
+        {focused !== null && (
+          <div className="hall__focus-controls">
+            <button
+              type="button"
+              className="hall__back-button"
+              onClick={handleBack}
+              aria-label={
+                dir === 'rtl'
+                  ? 'بازگشت به گالری'
+                  : 'Back to Gallery'
+              }
+            >
+              <Icon
+                name="arrow"
+                className="hall__back-icon"
+              />
+
+              <span>
+                {dir === 'rtl'
+                  ? 'بازگشت'
+                  : 'Back to Gallery'}
+              </span>
+            </button>
+          </div>
+        )}
+
+        {/* BOTTOM INFORMATION */}
+
         <div className="hall__bar">
 
           <div className="hall__current">
-
             <p className="hall__current-category">
+              <span className="hall__category-dot" />
               {currentCategory}
             </p>
 
@@ -910,24 +2398,29 @@ export function ExhibitionHall({ onFail }: ExhibitionHallProps) {
             <p className="hall__description">
               {copy.placeholder}
             </p>
-
           </div>
 
           <div className="hall__actions">
+            <div className="hall__counter">
+              <span className="hall__counter-current">
+                {pad(active + 1)}
+              </span>
 
-            <span className="hall__counter">
-              <span>{pad(active + 1)}</span>
-              <span className="hall__counter-divider">/</span>
+              <span className="hall__counter-divider">
+                /
+              </span>
+
               <span>{pad(total)}</span>
-            </span>
+            </div>
 
             <div className="hall__arrows">
-
               <button
                 type="button"
                 className="hall__arrow"
                 aria-label={copy.prev}
-                disabled={active === 0}
+                disabled={
+                  active === 0 || focused !== null
+                }
                 onClick={() => go(active - 1)}
               >
                 <Icon
@@ -940,7 +2433,9 @@ export function ExhibitionHall({ onFail }: ExhibitionHallProps) {
                 type="button"
                 className="hall__arrow"
                 aria-label={copy.next}
-                disabled={active === last}
+                disabled={
+                  active === last || focused !== null
+                }
                 onClick={() => go(active + 1)}
               >
                 <Icon
@@ -948,133 +2443,54 @@ export function ExhibitionHall({ onFail }: ExhibitionHallProps) {
                   className="rtl:rotate-180"
                 />
               </button>
-
             </div>
-
-            <button
-              type="button"
-              className="hall__view"
-              onClick={() => setOpened(active)}
-            >
-              {copy.viewFrame}
-              <Icon name="arrow" className="hall__view-icon" />
-            </button>
-
           </div>
 
-          {/* Photograph navigation */}
+          {/* PROGRESS */}
+
+          <div
+            className="hall__progress"
+            aria-hidden="true"
+          >
+            <span
+              className="hall__progress-fill"
+              style={{
+                width: `${currentProgress}%`,
+              }}
+            />
+          </div>
+
+          {/* NAVIGATION */}
+
           <nav
             className="hall__filters"
             aria-label={copy.exhibition}
           >
-            {copy.categories.map((name, index) => (
-              <button
-                key={`${name}-${index}`}
-                type="button"
-                aria-pressed={index === active}
-                onClick={() => go(index)}
-              >
-                <span className="hall__filter-number">
-                  {pad(index + 1)}
-                </span>
+            {galleryFrames.map((_, index) => {
+              const name =
+                copy.categories[index] ??
+                `${copy.exhibition} ${pad(index + 1)}`;
 
-                <span>{name}</span>
-              </button>
-            ))}
+              return (
+                <button
+                  key={`${name}-${index}`}
+                  type="button"
+                  aria-pressed={index === active}
+                  disabled={focused !== null}
+                  onClick={() => go(index)}
+                >
+                  <span className="hall__filter-number">
+                    {pad(index + 1)}
+                  </span>
+
+                  <span>{name}</span>
+                </button>
+              );
+            })}
           </nav>
 
         </div>
-
       </div>
-
-      {/* Photograph lightbox */}
-      {opened !== null && galleryFrames[opened] && (
-        <Modal
-          id="hall-title"
-          close={() => setOpened(null)}
-          className="lightbox"
-        >
-          <div
-            className="lightbox__content"
-            onKeyDown={keys}
-          >
-
-            <div className="lightbox__bar">
-
-              <div>
-                <p className="lightbox__eyebrow">
-                  {copy.categories[opened]}
-                  {' · '}
-                  {pad(opened + 1)} / {pad(total)}
-                </p>
-
-                <h2
-                  id="hall-title"
-                  className="lightbox__title"
-                >
-                  {copy.titles[opened]}
-                </h2>
-              </div>
-
-              <button
-                type="button"
-                data-dialog-focus
-                className="lightbox__close"
-                aria-label={copy.close}
-                onClick={() => setOpened(null)}
-              >
-                <Icon name="close" />
-              </button>
-
-            </div>
-
-            <div className="lightbox__media">
-              <Photo
-                key={opened}
-                image={galleryFrames[opened].image}
-                eager
-                alt={`${copy.titles[opened]}, ${copy.categories[opened]}`}
-              />
-            </div>
-
-            <div className="lightbox__caption">
-
-              <p>{copy.placeholder}</p>
-
-              <div className="lightbox__nav">
-
-                <button
-                  type="button"
-                  className="lightbox__nav-button"
-                  aria-label={copy.prev}
-                  onClick={() => step(-1)}
-                >
-                  <Icon
-                    name="arrow"
-                    className="rotate-180 rtl:rotate-0"
-                  />
-                </button>
-
-                <button
-                  type="button"
-                  className="lightbox__nav-button"
-                  aria-label={copy.next}
-                  onClick={() => step(1)}
-                >
-                  <Icon
-                    name="arrow"
-                    className="rtl:rotate-180"
-                  />
-                </button>
-
-              </div>
-
-            </div>
-
-          </div>
-        </Modal>
-      )}
-
     </section>
   );
 }

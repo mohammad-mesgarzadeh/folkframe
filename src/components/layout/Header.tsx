@@ -60,10 +60,10 @@ export function Header({ active }: { active: string }) {
               target="_blank"
               rel="noreferrer noopener"
               aria-label={`${copy.officialChannel}: Telegram`}
-              className="hidden min-h-11 items-center gap-2 border border-paper/30 px-3 text-[0.8rem] font-semibold transition-colors hover:border-accent hover:text-accent xl:inline-flex"
+              className="hidden min-h-11 items-center rounded-4xl gap-2 border border-paper/30 px-3 text-[0.8rem] font-semibold transition-colors hover:border-accent hover:text-accent xl:inline-flex"
             >
               <Icon name="plane" className="!size-4" />
-              Telegram
+             
             </a>
             <button
               type="button"

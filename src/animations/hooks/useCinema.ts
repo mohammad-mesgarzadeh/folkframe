@@ -17,24 +17,26 @@ export function useCinema(
     mm.add(MEDIA.motion, () => {
       const bars = el.querySelector<HTMLElement>('.letterbox');
 
-      gsap.utils.toArray<HTMLElement>('main section:not(#top)', el).forEach(section => {
-        gsap.fromTo(
-          section,
-          { clipPath: 'inset(10svh 7vw 0svh 7vw round 40px)' },
-          {
-            clipPath: 'inset(0svh 0vw 0svh 0vw round 0px)',
-            ease: 'none',
-            scrollTrigger: {
-              trigger: section,
-              start: 'top bottom',
-              end: 'top top',
-              scrub: true,
-              onUpdate: self =>
-                bars?.style.setProperty('--bars', String(Math.sin(self.progress * Math.PI))),
+      gsap.utils
+        .toArray<HTMLElement>('main section:not(#top):not(#gallery)', el)
+        .forEach(section => {
+          gsap.fromTo(
+            section,
+            { clipPath: 'inset(10svh 7vw 0svh 7vw round 40px)' },
+            {
+              clipPath: 'inset(0svh 0vw 0svh 0vw round 0px)',
+              ease: 'none',
+              scrollTrigger: {
+                trigger: section,
+                start: 'top bottom',
+                end: 'top top',
+                scrub: true,
+                onUpdate: self =>
+                  bars?.style.setProperty('--bars', String(Math.sin(self.progress * Math.PI))),
+              },
             },
-          },
-        );
-      });
+          );
+        });
 
       const finale = el.querySelector('[data-closing-media]');
       if (finale) {

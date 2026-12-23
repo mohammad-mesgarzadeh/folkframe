@@ -121,12 +121,10 @@ export default function App() {
         */}
         {hall ? (
           <ExhibitionHall
-            onFail={() => {
-              console.warn(
-                '3D Exhibition failed. Falling back to 2D gallery.'
-              );
-
-              setNo3d(true);
+            onFail={(failed) => {
+              if (failed) {
+                setNo3d(true);
+              }
             }}
           />
         ) : (
