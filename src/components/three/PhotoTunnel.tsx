@@ -223,7 +223,14 @@ export function PhotoTunnel({
       };
     };
 
-    start().catch(() => setReady(false));
+    start().catch((error: unknown) => {
+      if (cancelled) return;
+      console.error(
+        "FolkFrame: Hero WebGL animation failed to initialize; showing static fallback.",
+        error,
+      );
+      setReady(false);
+    });
     return () => {
       cancelled = true;
       dispose();

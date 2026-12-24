@@ -1,5 +1,4 @@
-# GitHub Pages serves files directly and does not hydrate Git LFS pointers.
-# AgentPlat packages this default favicon and the public photography directly
-# from source without LFS hydration, so keep them as regular static files.
-favicon.png -filter -diff -merge -text
+# GitHub Pages serves static files directly and does not hydrate Git LFS pointers.
+# Keep the favicon and public photography as regular binary files in git and dist.
+*.png -filter -diff -merge -text
 *.webp -filter -diff -merge -text

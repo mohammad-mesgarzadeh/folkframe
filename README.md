@@ -187,7 +187,7 @@ The build splits GSAP into a separate `motion` chunk and resolves the `@` import
 
 ## Deployment
 
-Production builds default to the `/folkframe/` base path used by GitHub Pages. Keep `public/images/*.webp` as regular WebP files (not Git LFS pointers), then build and publish `dist/` to the `gh-pages` branch:
+Production builds default to the `/folkframe/` base path used by GitHub Pages. Keep `public/images/*.webp` and `public/favicon.png` as regular binary files (not Git LFS pointers). `npm run deploy` publishes `dist/` to the `gh-pages` branch including its `.gitattributes`, which prevents static assets from being converted to LFS pointers on the deployment branch:
 
 ```sh
 npm install
