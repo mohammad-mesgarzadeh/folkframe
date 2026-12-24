@@ -26,7 +26,8 @@ void main() {
     texture2D(uMap, vUv - shift).r,
     texture2D(uMap, vUv).g,
     texture2D(uMap, vUv + shift).b);
-  float fade = smoothstep(34.0, 8.0, vDepth);
+  // Valid range [0, 1]; keep smoothstep edges ascending per GLSL ES rules.
+  float fade = 1.0 - smoothstep(8.0, 34.0, vDepth);
   gl_FragColor = vec4(mix(vec3(0.055, 0.086, 0.106), color, fade), 1.0);
 }`;
 

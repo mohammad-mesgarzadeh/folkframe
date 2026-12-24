@@ -142,11 +142,11 @@ npm install
 
 No environment variables or `.env` file are required to run the project. The following optional variables are read by `vite.config.ts`:
 
-| Variable     | Default   | Purpose                                                                           |
-| ------------ | --------- | --------------------------------------------------------------------------------- |
-| `PORT`       | `8443`    | Port for the Vite dev server and preview server. The dev server uses strict port. |
-| `HOST`       | `0.0.0.0` | Host interface for the Vite dev server and preview server.                        |
-| `PUBLIC_URL` | `/`       | Optional public base path when deploying the built site under a subpath.          |
+| Variable     | Default                                 | Purpose                                                                           |
+| ------------ | --------------------------------------- | --------------------------------------------------------------------------------- |
+| `PORT`       | `8443`                                  | Port for the Vite dev server and preview server. The dev server uses strict port. |
+| `HOST`       | `0.0.0.0`                               | Host interface for the Vite dev server and preview server.                        |
+| `PUBLIC_URL` | `/folkframe/` in production, `/` in dev | Optional public base path override when deploying the built site under a subpath. |
 
 For example:
 
@@ -181,9 +181,19 @@ npm run preview
 npm run build
 ```
 
-The production build is written to `dist/`. By default, production builds are minified and do not emit sourcemaps. Running `npm run build -- --mode development` emits inline sourcemaps and disables minification, matching the `mode === "development"` behavior in `vite.config.ts`.
+The production build is written to `dist/` and defaults to the `/folkframe/` base path for GitHub Pages; the dev server uses `/`. Set `PUBLIC_URL` to override the production base path. By default, production builds are minified and do not emit sourcemaps. Running `npm run build -- --mode development` emits inline sourcemaps and disables minification, matching the `mode === "development"` behavior in `vite.config.ts`.
 
 The build splits GSAP into a separate `motion` chunk and resolves the `@` import alias to `src/`.
+
+## Deployment
+
+Production builds default to the `/folkframe/` base path used by GitHub Pages. Keep `public/images/*.webp` as regular WebP files (not Git LFS pointers), then build and publish `dist/` to the `gh-pages` branch:
+
+```sh
+npm install
+npm run build
+npm run deploy
+```
 
 ## Testing and Validation
 
@@ -205,7 +215,7 @@ The current test suite contains a smoke test in `test/example.test.ts`. `scripts
 
 ## Development Notes
 
-- **Images:** Image metadata is defined in `src/data/images.ts`; files live at `public/images/<src>.webp`. Optional compact crops are supported for narrow viewports. Update dimensions when replacing images.
+- **Images:** Image metadata is defined in `src/data/images.ts`; files live at `public/images/<src>.webp` as regular WebP files, not Git LFS pointers. Optional compact crops are supported for narrow viewports. Update dimensions when replacing images.
 - **Gallery:** Frames are defined in `src/data/gallery.ts`; the order of `categories` and `titles` in every dictionary must match `CATEGORY_IDS`.
 - **Copy and locales:** Add or update strings across all 14 dictionaries under `src/i18n/dictionaries` and keep `src/i18n/types.ts` in sync, then run `npm run validate:content`.
 - **Typography:** Latin font families are loaded in `index.html`; script-specific fonts are declared in `src/i18n/utils/fonts.ts` and mapped in `src/styles/typography.css`.
