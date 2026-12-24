@@ -8,7 +8,7 @@ export default defineConfig(({ mode }) => {
   // Development-mode builds emit inline sourcemaps for easier debugging.
   const emitSourcemaps = mode === "development";
 
-  const base = process.env.PUBLIC_URL ? `${process.env.PUBLIC_URL}/` : "/";
+  const base = mode === "production" ? "/folkframe/" : "/";
   const host = process.env.HOST || "0.0.0.0";
   const port = parseInt(process.env.PORT || "8443");
 
