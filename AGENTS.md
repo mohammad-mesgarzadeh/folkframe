@@ -1,45 +1,42 @@
-# figma-make-app
+# FolkFrame
 
-React + Vite + Tailwind CSS project running inside Figma Make.
+FolkFrame is a multilingual photography exhibition built with React 19, TypeScript, Vite 8, Tailwind CSS v4, GSAP, and Three.js.
 
-This file is supplied as project instructions at the start of each task. Do not reread it before opening source.
+## Development
 
-## Development Server
-
-A Vite development server is **already running** on `$PORT` (default 8443). You don't need to start it manually.
-
-- Preview URL: The user can access the running app through the preview panel
-- Hot reload: Changes to source files are reflected immediately
+- Install dependencies: `npm install`
+- Start the dev server: `npm run dev` (defaults to `http://localhost:8443`; `PORT` and `HOST` can override)
+- Run quality checks: `npm run check`
+- Run all checks plus production build: `npm run check:all`
+- Run tests: `npm test`
+- Type-check: `npm run typecheck`
+- Lint: `npm run lint`
 
 ## Project Structure
 
-This is the canonical project structure. Start with task-relevant files below. Only follow imports or inspect other files when required, when a documented path is missing, or when the repository contradicts this guide.
-
-- `src/main.tsx` - React entrypoint; imports `src/index.css` and mounts `src/App.tsx` into the `#root` element
-- `src/App.tsx` - Primary application component and the usual starting point for UI work (starts as a minimal stub that can be replaced directly for self-contained prototypes)
-- `src/index.css` - Global CSS entrypoint and Tailwind CSS v4 import
-- `index.html` - Vite HTML shell containing the `#root` element and loading `src/main.tsx`
-- `package.json` - Project dependencies and the Vite build, development, preview, and formatting scripts
-- `vite.config.ts` - Vite configuration with React, Tailwind CSS v4, and Figma Make plugins plus the `@` alias for `src`
-- `.mise.toml` - Toolchain versions for Node.js and pnpm
-
-## Dependencies
-
-- Runtime: React 19 and React DOM 19
-- Styling: Tailwind CSS v4 with the `@tailwindcss/vite` plugin
-- Build tooling: Vite 8, TypeScript 5.7, and `@vitejs/plugin-react`
-- Formatting: oxfmt
+- `index.html` - Vite HTML shell with metadata, font links, image preloads, and `#root`
+- `src/app/main.tsx` - React entry point; imports `src/index.css` and mounts `App` inside `LocaleProvider`
+- `src/app/App.tsx` - Composes the page shell, overlays, navigation, motion hooks, and sections
+- `src/app/providers/LocaleProvider.tsx` - Locale state, `?lang=` URL sync, direction, title, and scroll anchoring
+- `src/sections/` - Exhibition chapters: Hero, Lens, ExhibitionHall, Gallery, Categories, Stories, Community, About, Collaborations, Contact, Closing
+- `src/components/` - Layout, UI primitives, motion pointer effects, and Three.js scenes
+- `src/animations/` - GSAP core setup, motion configuration, hooks, and shared reveal helpers
+- `src/data/` - Site links, navigation, image metadata, gallery frames, stories, and collaboration media
+- `src/i18n/` - 14 locale dictionaries, locale config, and copy/font helpers
+- `src/styles/` and `src/index.css` - Tailwind CSS v4 import, design tokens, typography, RTL, motion, and scene styles
+- `scripts/validate-content.mjs` - Validates dictionary completeness and required site links
+- `vite.config.ts` - Vite configuration with React, Tailwind CSS v4, the `@` alias for `src`, and optional `HOST`/`PORT`/`PUBLIC_URL` settings
+- `.mise.toml` - Toolchain pin for Node.js 22
 
 ## Styling
 
-This project uses **Tailwind CSS v4** through the `@tailwindcss/vite` plugin configured in `vite.config.ts`. `src/index.css` imports Tailwind with `@import 'tailwindcss';`. Use Tailwind utility classes directly in JSX and put global CSS or Tailwind v4 theme customization in `src/index.css`. This scaffold does not need a Tailwind config file or PostCSS config.
+This project uses **Tailwind CSS v4** through the `@tailwindcss/vite` plugin configured in `vite.config.ts`. `src/index.css` imports Tailwind with `@import "tailwindcss";`. Use Tailwind utility classes in JSX and put global CSS or theme customization in `src/index.css` and `src/styles/`.
 
-`src/main.tsx` imports `src/index.css`, so global font wiring belongs in `src/index.css`. Keep CSS `@import` statements first, then add any `@font-face` rules and font-family defaults there.
+Keep CSS `@import` statements first. Tailwind's Preflight handles box-sizing, margins, and form inheritance; put global element styles in `@layer base` where Tailwind utilities should still be able to override them.
 
-Tailwind emits utility classes in `@layer utilities`, and CSS outside any cascade layer overrides every layer regardless of specificity. Put global element styles, such as resets and defaults for `body`, headings, `button`, or `input`, inside `@layer base { ... }` so utility classes on those elements still apply. Tailwind's Preflight already applies `box-sizing: border-box`, removes default margins, and sets `font: inherit` on form controls, so do not repeat those rules.
+## Code Quality
 
-## Code quality
-
-- Use double quotes for strings containing apostrophes (`"We're here to help"`), or escape them in single-quoted strings. An unescaped apostrophe in a single-quoted string breaks the build.
-- Ensure JSX tags are closed and braces are balanced.
-- Export components as default exports.
+- Follow the existing TypeScript, React, and CSS conventions in nearby files.
+- Keep dictionary keys and array lengths aligned with `src/i18n/types.ts` and `src/data/gallery.ts`; `npm run validate:content` enforces this.
+- Ensure JSX tags and braces are balanced and avoid unescaped apostrophes in single-quoted strings.
+- Run `npm run check` before finishing changes.

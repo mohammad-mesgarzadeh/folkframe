@@ -1,8 +1,8 @@
 # FolkFrame exhibition handoff
 
-The Make preview is the interactive reference. It runs in the existing React/Vite project; no backend or account is needed. Images are generated stand-ins, not a record of real people, places, or projects. Replace with licensed editorial photography before publication and replace the marked legal and community-statistics placeholders with verified material.
+The running application is the interactive reference. It runs in the existing React/Vite project; no backend or account is needed. Images are generated stand-ins, not a record of real people, places, or projects. Replace with licensed editorial photography before publication and replace the marked legal and community-statistics placeholders with verified material.
 
-## Suggested Figma pages
+## Suggested design pages
 
 | Page                                | Contents                                                                                                                                            |
 | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -6,7 +6,7 @@ import reactRefresh from "eslint-plugin-react-refresh";
 
 export default tseslint.config(
   {
-    ignores: ["dist/**", "node_modules/**", "coverage/**", ".figma/**"],
+    ignores: ["dist/**", "node_modules/**", "coverage/**"],
   },
 
   // Base JavaScript rules

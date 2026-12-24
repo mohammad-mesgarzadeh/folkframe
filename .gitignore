@@ -53,7 +53,6 @@ Desktop.ini
 
 # Local agent/tool state (not project source)
 .claude-replay.*
-/.figma/design-context/
 /.plugins/
 /.opencode-skills/
 /.opencode/
