@@ -73,8 +73,9 @@ export function usePageMotion(
         // Active on desktop, tablet and mobile.
         // -------------------------------------------------
 
+        // Contact title lines belong to its scene timeline below.
         free(
-          'section:not(#lens):not(#top):not(#stories) .display-title > *'
+          'section:not(#lens):not(#top):not(#stories):not(#contact) .display-title > *'
         ).forEach((line) => {
           gsap.fromTo(
             line,
@@ -269,17 +270,29 @@ export function usePageMotion(
                   onProgress?.(self.progress);
                 },
               }
-            : {
-                trigger: section,
-                start: 'top 84%',
-                end: 'bottom 16%',
-                scrub: 0.65,
-                invalidateOnRefresh: true,
+            : compact
+              ? {
+                  trigger: section,
+                  start: 'top 92%',
+                  end: 'top 15%',
+                  scrub: 0.65,
+                  invalidateOnRefresh: true,
 
-                onUpdate: (self: ScrollTrigger) => {
-                  onProgress?.(self.progress);
-                },
-              };
+                  onUpdate: (self: ScrollTrigger) => {
+                    onProgress?.(self.progress);
+                  },
+                }
+              : {
+                  trigger: section,
+                  start: 'top 84%',
+                  end: 'bottom 16%',
+                  scrub: 0.65,
+                  invalidateOnRefresh: true,
+
+                  onUpdate: (self: ScrollTrigger) => {
+                    onProgress?.(self.progress);
+                  },
+                };
 
           const timeline = gsap.timeline({
             defaults: {

@@ -499,6 +499,96 @@
 
 
 /* =========================================================
+   07b. MOBILE FULL-VIEWPORT CHAPTERS
+   Community through Contact fill the visible viewport when
+   their content fits, and grow with content when it needs
+   more room. 100svh keeps the layout stable while mobile
+   browser chrome shows or hides; fixed header and safe areas
+   are accounted for inside the border box.
+   ========================================================= */
+
+@media (max-width: 767px) {
+
+  #community,
+  #about,
+  #collaborations,
+  #contact {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+
+    box-sizing: border-box;
+
+    min-block-size: 100vh;
+    min-block-size: 100svh;
+
+    padding-block-start:
+      calc(var(--header-h) + env(safe-area-inset-top, 0px) + 0.75rem);
+    padding-block-end:
+      calc(1rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  #community>.shell,
+  #about>.shell,
+  #collaborations>.shell,
+  #contact>.shell {
+    box-sizing: border-box;
+
+    min-block-size: 0;
+  }
+
+  #community>.shell,
+  #collaborations>.shell,
+  #contact>.shell {
+    padding-block: 1rem;
+  }
+}
+
+
+/* =========================================================
+   07c. MOBILE PAGE SNAP
+   Community through Closing are snap areas themselves, so a
+   tall chapter allows free panning inside it and settles at
+   its top or bottom edge. The footer's end landing uses a 1px
+   bottom anchor: the footer overlaps Closing's last 8svh, and
+   snapping the whole footer box would add a competing snap
+   edge over the Closing stage.
+   Earlier sticky/scroll-driven scenes stay free-scrolling.
+   ========================================================= */
+
+@media (max-width: 767px) and (min-height: 520px) and (prefers-reduced-motion: no-preference) {
+
+  html {
+    scroll-snap-type: y proximity;
+  }
+
+  #community,
+  #about,
+  #collaborations,
+  #contact,
+  #final {
+    scroll-snap-align: start;
+
+    /* Cancel the global scroll-padding so each landing starts at 0;
+       the chapters' own top padding clears the fixed header. */
+    scroll-margin-block-start: calc(-1 * var(--header-h));
+  }
+
+  .footer::after {
+    content: "";
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline-start: 0;
+    inline-size: 1px;
+    block-size: 1px;
+    pointer-events: none;
+
+    scroll-snap-align: end;
+  }
+}
+
+
+/* =========================================================
    08. SHORT VIEWPORTS
    Avoid a cramped sticky composition on short screens.
    ========================================================= */

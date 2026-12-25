@@ -7,10 +7,35 @@ export const PINNED = "#community, #about, #collaborations, #contact";
 const owned = (node: Element) =>
   window.matchMedia(MEDIA.desktopPin).matches && Boolean(node.closest(PINNED));
 
+/**
+ * Elements the chapter scene timelines animate directly. On non-pinned
+ * layouts those timelines run too, so the generic reveal must not tween
+ * the same opacity/transform. Pinned desktop already skips all of PINNED.
+ */
+const SCENE_OWNED_REVEALS =
+  ".community__body, .about__body, .contact__grid > :last-child";
+
+const ownedByScene = (node: Element) =>
+  Boolean(node.closest(PINNED)) &&
+  (window.matchMedia(MEDIA.desktopPin).matches ||
+    Boolean(node.closest(SCENE_OWNED_REVEALS)));
+
+/**
+ * On compact screens the service rows and trailing note sit near the bottom
+ * of the tall Collaborations snap area, so the default range cannot finish by
+ * the time that bottom edge snaps into view. Their entrance plays earlier,
+ * as each item reaches the bottom of the viewport; the offset past 100%
+ * leaves room for the initial 60px reveal offset ScrollTrigger includes when
+ * measuring the trigger.
+ */
+const compactCollabReveal = (node: Element) =>
+  window.matchMedia("(max-width: 767px)").matches &&
+  node.matches("#collaborations li[data-reveal], #collaborations p[data-reveal]");
+
 /** Entrances tied to scroll position: they play forward and backward. */
 export function revealBatch(elements: Element[] | NodeListOf<HTMLElement>): void {
   Array.from(elements)
-    .filter((item) => !owned(item))
+    .filter((item) => !ownedByScene(item))
     .forEach((item) => {
       gsap.fromTo(
         item,
@@ -19,7 +44,9 @@ export function revealBatch(elements: Element[] | NodeListOf<HTMLElement>): void
           opacity: 1,
           y: 0,
           ease: "none",
-          scrollTrigger: { trigger: item, start: "top 96%", end: "top 70%", scrub: 0.6 },
+          scrollTrigger: compactCollabReveal(item)
+            ? { trigger: item, start: "top 109%", end: "top 103%", scrub: 0.6 }
+            : { trigger: item, start: "top 96%", end: "top 70%", scrub: 0.6 },
         },
       );
     });
