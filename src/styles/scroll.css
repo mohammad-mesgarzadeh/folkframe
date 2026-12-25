@@ -10,6 +10,10 @@
    Full-screen GSAP pinning for tall desktop viewports.
    ========================================================= */
 
+.chapter-stage {
+  display: contents;
+}
+
 @media (min-width: 1024px) and (min-height: 700px) and (prefers-reduced-motion: no-preference) {
 
   html {
@@ -31,10 +35,10 @@
     padding-block-start: var(--header-h);
   }
 
-  #community>.shell,
-  #about>.shell,
-  #collaborations>.shell,
-  #contact>.shell {
+  #community>.chapter-stage>.shell,
+  #about>.chapter-stage>.shell,
+  #collaborations>.chapter-stage>.shell,
+  #contact>.chapter-stage>.shell {
     padding-block: 1rem;
     min-block-size: 0;
   }
@@ -46,7 +50,7 @@
   }
 
   /* Community collage */
-  #community>.shell {
+  #community>.chapter-stage>.shell {
     display: flex;
     flex-direction: column;
     block-size: 100%;
@@ -499,67 +503,18 @@
 
 
 /* =========================================================
-   07b. MOBILE FULL-VIEWPORT CHAPTERS
-   Community through Contact fill the visible viewport when
-   their content fits, and grow with content when it needs
-   more room. 100svh keeps the layout stable while mobile
-   browser chrome shows or hides; fixed header and safe areas
-   are accounted for inside the border box.
+   07b. MOBILE & TABLET STICKY CHAPTERS
+   Community through Contact use a CSS sticky stage inside a
+   tall scroll runway. ScrollTrigger scrubs each scene's
+   timeline from "top top" to "bottom bottom", mirroring the
+   desktop pinned geometry without fixed-position pins on
+   touch devices. Natural overscroll/scroll drives progress.
    ========================================================= */
 
-@media (max-width: 767px) {
-
-  #community,
-  #about,
-  #collaborations,
-  #contact {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-
-    box-sizing: border-box;
-
-    min-block-size: 100vh;
-    min-block-size: 100svh;
-
-    padding-block-start:
-      calc(var(--header-h) + env(safe-area-inset-top, 0px) + 0.75rem);
-    padding-block-end:
-      calc(1rem + env(safe-area-inset-bottom, 0px));
-  }
-
-  #community>.shell,
-  #about>.shell,
-  #collaborations>.shell,
-  #contact>.shell {
-    box-sizing: border-box;
-
-    min-block-size: 0;
-  }
-
-  #community>.shell,
-  #collaborations>.shell,
-  #contact>.shell {
-    padding-block: 1rem;
-  }
-}
-
-
-/* =========================================================
-   07c. MOBILE PAGE SNAP
-   Community through Closing are snap areas themselves, so a
-   tall chapter allows free panning inside it and settles at
-   its top or bottom edge. The footer's end landing uses a 1px
-   bottom anchor: the footer overlaps Closing's last 8svh, and
-   snapping the whole footer box would add a competing snap
-   edge over the Closing stage.
-   Earlier sticky/scroll-driven scenes stay free-scrolling.
-   ========================================================= */
-
-@media (max-width: 767px) and (min-height: 520px) and (prefers-reduced-motion: no-preference) {
+@media (max-width: 1023px) and (min-height: 520px) and (prefers-reduced-motion: no-preference) {
 
   html {
-    scroll-snap-type: y proximity;
+    scroll-behavior: auto;
   }
 
   #community,
@@ -567,23 +522,942 @@
   #collaborations,
   #contact,
   #final {
-    scroll-snap-align: start;
-
-    /* Cancel the global scroll-padding so each landing starts at 0;
-       the chapters' own top padding clears the fixed header. */
+    /* Cancel the global scroll-padding so anchor landings start
+       at the stage top; the stage's own padding clears the header. */
     scroll-margin-block-start: calc(-1 * var(--header-h));
   }
 
-  .footer::after {
-    content: "";
+  #community,
+  #about,
+  #collaborations,
+  #contact {
+    position: relative;
+
+    display: block;
+
+    min-block-size: 0;
+    padding-block: 0;
+
+    overflow: clip;
+  }
+
+  /* 100svh stage + one viewport of runway per timeline unit. */
+  #community {
+    block-size: 260svh; /* 100svh + 1.6 */
+  }
+
+  #about {
+    block-size: 280svh; /* 100svh + 1.8 */
+  }
+
+  #collaborations {
+    block-size: 360svh; /* 100svh + 2.6 */
+  }
+
+  #contact {
+    block-size: 200svh; /* 100svh + 1.0 */
+  }
+
+  #community>.chapter-stage,
+  #about>.chapter-stage,
+  #collaborations>.chapter-stage,
+  #contact>.chapter-stage {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 1;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+
+    box-sizing: border-box;
+
+    block-size: 100svh;
+    min-block-size: 0;
+
+    overflow: clip;
+
+    padding-block-start:
+      calc(var(--header-h) + env(safe-area-inset-top, 0px) + 0.35rem);
+    padding-block-end:
+      calc(0.55rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  #community>.chapter-stage>.shell,
+  #about>.chapter-stage>.shell,
+  #collaborations>.chapter-stage>.shell,
+  #contact>.chapter-stage>.shell {
+    box-sizing: border-box;
+
+    min-block-size: 0;
+    padding-block: 0;
+  }
+
+  /* Compact editorial type inside one-screen chapter stages. */
+  #community .chapter-stage .eyebrow,
+  #about .chapter-stage .eyebrow,
+  #collaborations .chapter-stage .eyebrow,
+  #contact .chapter-stage .eyebrow {
+    gap: 0.4rem;
+
+    font-size: 0.64rem;
+    line-height: 1.3;
+  }
+
+  #community .chapter-stage .eyebrow__mark,
+  #about .chapter-stage .eyebrow__mark,
+  #collaborations .chapter-stage .eyebrow__mark,
+  #contact .chapter-stage .eyebrow__mark {
+    inline-size: 4px;
+    block-size: 4px;
+  }
+
+  #community .chapter-stage .display-title,
+  #about .chapter-stage .display-title,
+  #collaborations .chapter-stage .display-title {
+    margin-block-start: 0.35rem;
+
+    font-size: clamp(1.55rem, 6.8vw, 2.4rem);
+    line-height: 0.98;
+    letter-spacing: -0.045em;
+  }
+}
+
+
+/* =========================================================
+   07c. PHONE PINNED CHAPTER COMPOSITIONS
+   ========================================================= */
+
+@media (max-width: 767px) and (min-height: 520px) and (prefers-reduced-motion: no-preference) {
+
+  /* Community — title, photographic collage, body/CTA */
+  #community>.chapter-stage>.shell {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+
+    min-block-size: 0;
+    gap: 0.35rem;
+  }
+
+  #community .chapter-stage .display-title {
+    font-size: clamp(1.45rem, 6.5vw, 2.2rem);
+  }
+
+  #community .collage {
+    flex: 1 1 auto;
+
+    display: grid;
+    grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
+    grid-template-rows: minmax(0, 0.86fr) minmax(0, 1.14fr);
+    align-items: stretch;
+
+    min-block-size: 0;
+    margin-block-start: 0.3rem;
+    padding-block-end: 0;
+    gap: 0.4rem;
+  }
+
+  #community .collage__item {
+    grid-row: auto;
+
+    block-size: auto;
+    min-block-size: 0;
+    margin-block-start: 0;
+
+    aspect-ratio: auto;
+    border-radius: 1rem;
+  }
+
+  #community .collage__item img {
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+
+  #community .collage__item--street {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  #community .collage__item--documentary {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  #community .collage__item--portrait {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  #community .collage__item--conceptual {
+    display: block;
+
+    position: absolute;
+    inset-inline-start: 0.5rem;
+    inset-block-end: 0.5rem;
+    z-index: 4;
+
+    inline-size: clamp(4.25rem, 20vw, 6.25rem);
+    block-size: auto;
+    aspect-ratio: 1;
+
+    overflow: hidden;
+
+    border: 2px solid var(--c-ink);
+    border-radius: 0.7rem;
+  }
+
+  #community .collage__item--conceptual img {
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+
+  #community .community__body {
+    flex: none;
+
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 0.35rem;
+
+    padding-block: 0.5rem 0;
+  }
+
+  #community .community__body>.body-copy {
+    margin: 0;
+
+    max-inline-size: none;
+
+    font-size: 0.72rem;
+    line-height: 1.42;
+  }
+
+  #community .community__body>a {
+    min-block-size: 2.35rem;
+    gap: 0.4rem;
+
+    padding: 0.35rem 0.7rem;
+
+    font-size: 0.7rem;
+  }
+
+  #community .community__body>a svg {
+    inline-size: 0.85rem;
+    block-size: 0.85rem;
+  }
+
+  #community .stat-placeholder {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.1rem 0.5rem;
+
+    margin-block-start: 0.1rem;
+    padding-inline-start: 0.5rem;
+  }
+
+  #community .stat-placeholder__value {
+    font-size: 1.1rem;
+  }
+
+  #community .stat-placeholder .meta {
+    margin: 0;
+
+    font-size: 0.56rem;
+    letter-spacing: 0.06em;
+    line-height: 1.35;
+  }
+
+  /* About — editorial copy + plate + ticker */
+  #about>.chapter-stage>.shell {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    justify-content: center;
+
+    min-block-size: 0;
+  }
+
+  #about .about__rule {
+    flex: none;
+    gap: 0.25rem 0.5rem;
+
+    padding-block: 0.35rem;
+  }
+
+  #about .about__rule .eyebrow {
+    font-size: 0.6rem;
+  }
+
+  #about .about__rule .meta {
+    font-size: 0.56rem;
+    letter-spacing: 0.06em;
+  }
+
+  #about .about__grid {
+    flex: 1 1 auto;
+
+    display: grid;
+    grid-template-columns: minmax(0, 1.04fr) minmax(0, 0.96fr);
+    align-items: center;
+
+    min-block-size: 0;
+    padding-block: 0.4rem;
+    gap: 0.7rem;
+  }
+
+  #about .about__copy {
+    align-content: center;
+    gap: 0.45rem;
+  }
+
+  #about .chapter-stage .display-title {
+    font-size: clamp(1.08rem, 5.2vw, 2rem);
+    overflow-wrap: normal;
+    line-height: 1.02;
+  }
+
+  #about .about__body {
+    margin: 0;
+
+    max-inline-size: none;
+    padding-inline-start: 0.45rem;
+
+    font-size: 0.68rem;
+    line-height: 1.45;
+  }
+
+  #about .about__plate {
+    display: block;
+
+    min-inline-size: 0;
+    padding-block-end: 1rem;
+    padding-inline-end: 0;
+  }
+
+  #about .about__plate-main {
+    block-size: clamp(8.5rem, 30svh, 18rem);
+    inline-size: 100%;
+    max-block-size: none;
+
+    aspect-ratio: auto;
+    border-radius: 0.9rem;
+  }
+
+  #about .about__plate-main img {
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+
+  #about .about__plate-inset {
+    inset-block-end: 1.15rem;
+    inset-inline-end: 0;
+
+    inline-size: 42%;
+    aspect-ratio: 1;
+
+    overflow: hidden;
+
+    border-width: 3px;
+    border-radius: 0.65rem;
+  }
+
+  #about .about__plate-inset img {
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+
+  #about .about__plate figcaption {
     position: absolute;
     inset-block-end: 0;
     inset-inline-start: 0;
-    inline-size: 1px;
-    block-size: 1px;
-    pointer-events: none;
 
-    scroll-snap-align: end;
+    margin: 0;
+
+    max-inline-size: 100%;
+
+    font-size: 0.52rem;
+    line-height: 1.25;
+  }
+
+  #about .about__marquee {
+    flex: none;
+
+    margin-block-start: 0;
+    padding-block: 0.3rem;
+  }
+
+  #about .about__marquee-text {
+    font-size: 0.95rem;
+  }
+
+  /* Collaborations — media panel + service list */
+  #collaborations>.chapter-stage>.shell {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+
+    min-block-size: 0;
+  }
+
+  #collaborations .chapter-stage .display-title {
+    font-size: clamp(1.35rem, 5.9vw, 2rem);
+  }
+
+  #collaborations .collab__grid {
+    flex: 1 1 auto;
+
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    align-items: stretch;
+
+    min-block-size: 0;
+    margin-block-start: 0.35rem;
+    gap: 0.4rem;
+  }
+
+  #collaborations .collab__media {
+    position: relative;
+    inset-block-start: 0;
+
+    align-self: stretch;
+
+    min-block-size: 0;
+    block-size: auto;
+
+    border-radius: 1rem;
+  }
+
+  #collaborations .collab__media-copy {
+    gap: 0.3rem;
+
+    padding: 0.65rem 0.75rem;
+  }
+
+  #collaborations .collab__media-copy>.meta {
+    font-size: 0.58rem;
+  }
+
+  #collaborations .collab__media-title {
+    font-size: clamp(1rem, 4.5vw, 1.45rem);
+    line-height: 1.05;
+  }
+
+  #collaborations .collab__media-copy>a {
+    min-block-size: 2.05rem;
+    gap: 0.35rem;
+
+    padding: 0.3rem 0.65rem;
+
+    font-size: 0.68rem;
+  }
+
+  #collaborations .collab__grid>div:last-child {
+    min-block-size: 0;
+  }
+
+  #collaborations .collab__row {
+    min-block-size: 1.9rem;
+    gap: 0.4rem;
+
+    padding-block: 0.28rem;
+    padding-inline: 0.15rem;
+  }
+
+  #collaborations .collab__row-label {
+    gap: 0.45rem;
+  }
+
+  #collaborations .collab__row-label>.meta {
+    flex: none;
+
+    font-size: 0.56rem;
+    letter-spacing: 0.04em;
+  }
+
+  #collaborations .collab__row-title {
+    font-size: clamp(0.68rem, 2.9vw, 0.85rem);
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+  }
+
+  #collaborations .collab__row-thumb {
+    inline-size: 2rem;
+
+    border-radius: 0.35rem;
+  }
+
+  #collaborations .collab__row>svg {
+    inline-size: 0.7rem;
+    block-size: 0.7rem;
+  }
+
+  #collaborations .collab__grid>div:last-child>p.meta {
+    margin-block-start: 0.25rem;
+
+    font-size: 0.54rem;
+    letter-spacing: 0.06em;
+    line-height: 1.3;
+  }
+
+  /* Contact — final direct-contact scene */
+  #contact>.chapter-stage>.shell {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    justify-content: center;
+
+    min-block-size: 0;
+  }
+
+  #contact .contact__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+
+    min-block-size: 0;
+    gap: clamp(0.7rem, 3.5svh, 2rem);
+  }
+
+  #contact .contact__grid>div:first-child {
+    min-block-size: 0;
+  }
+
+  #contact .chapter-stage .display-title {
+    margin-block-start: 0.3rem;
+
+    font-size: clamp(2rem, 10vw, 3.2rem);
+    line-height: 0.92;
+  }
+
+  #contact .contact__grid .body-copy {
+    margin-block-start: 0.45rem;
+
+    max-inline-size: none;
+
+    font-size: clamp(0.72rem, 2.8vw, 0.84rem);
+    line-height: 1.45;
+  }
+
+  #contact .contact__grid>div:first-child>.mt-7 {
+    margin-block-start: 0.55rem;
+    gap: 0.4rem;
+  }
+
+  #contact .contact__grid>div:first-child a {
+    min-block-size: 2.3rem;
+    gap: 0.35rem;
+
+    padding: 0.3rem 0.65rem;
+
+    font-size: 0.68rem;
+  }
+
+  #contact .contact__grid>div:last-child {
+    padding-inline-start: 0.65rem;
+  }
+
+  #contact .contact__grid>div:last-child>p.meta:first-child {
+    margin: 0;
+
+    font-size: 0.56rem;
+    letter-spacing: 0.06em;
+  }
+
+  #contact .contact__handle {
+    margin-block-start: 0.15rem;
+
+    font-size: clamp(1.35rem, 6.2vw, 2.1rem);
+  }
+
+  #contact .contact__grid>div:last-child>.mt-6 {
+    margin-block-start: 0.45rem;
+    gap: 0.05rem;
+  }
+
+  #contact .contact__channel {
+    min-block-size: 1.6rem;
+    gap: 0.3rem;
+
+    font-size: 0.7rem;
+  }
+
+  #contact .contact__grid>div:last-child>.mt-6 p.meta {
+    font-size: 0.56rem;
+    line-height: 1.35;
+  }
+}
+
+
+/* =========================================================
+   07d. TABLET PINNED CHAPTER COMPOSITIONS
+   ========================================================= */
+
+@media (min-width: 768px) and (max-width: 1023px) and (min-height: 520px) and (prefers-reduced-motion: no-preference) {
+
+  /* Community */
+  #community>.chapter-stage>.shell {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+
+    min-block-size: 0;
+    padding-block: 0.25rem;
+    gap: 0.4rem;
+  }
+
+  #community .chapter-stage .display-title {
+    font-size: clamp(1.9rem, 4vw, 2.6rem);
+  }
+
+  #community .collage {
+    flex: 1 1 auto;
+
+    min-block-size: 0;
+
+    grid-template-rows: minmax(0, 1fr);
+
+    margin-block-start: 0.4rem;
+    padding-block-end: 0.5rem;
+  }
+
+  #community .collage__item {
+    grid-row: 1;
+
+    min-block-size: 0;
+    margin-block-start: 0;
+
+    aspect-ratio: auto;
+  }
+
+  #community .collage__item--street {
+    block-size: 76%;
+    margin-block-start: 8%;
+  }
+
+  #community .collage__item--portrait {
+    block-size: 100%;
+  }
+
+  #community .collage__item--documentary {
+    block-size: 82%;
+    margin-block-start: 11%;
+  }
+
+  #community .collage__item--conceptual {
+    display: block;
+
+    position: absolute;
+    inset-inline-start: 5%;
+    inset-block-end: 0.5rem;
+    z-index: 4;
+
+    inline-size: clamp(7rem, 15vw, 11rem);
+    block-size: auto;
+    aspect-ratio: 1;
+  }
+
+  #community .community__body {
+    flex: none;
+
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.55rem 1rem;
+
+    padding-block: 0.55rem 0;
+  }
+
+  #community .community__body>.body-copy {
+    margin: 0;
+
+    max-inline-size: none;
+
+    font-size: 0.82rem;
+    line-height: 1.45;
+  }
+
+  #community .community__body>a {
+    min-block-size: 2.65rem;
+
+    padding: 0.45rem 1rem;
+
+    font-size: 0.75rem;
+  }
+
+  #community .stat-placeholder {
+    grid-column: 1 / -1;
+
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.15rem 0.75rem;
+
+    padding-inline-start: 0.65rem;
+  }
+
+  #community .stat-placeholder__value {
+    font-size: 1.5rem;
+  }
+
+  #community .stat-placeholder .meta {
+    margin: 0;
+
+    font-size: 0.58rem;
+    line-height: 1.35;
+  }
+
+  /* About */
+  #about>.chapter-stage>.shell {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    justify-content: center;
+
+    min-block-size: 0;
+  }
+
+  #about .about__rule {
+    flex: none;
+
+    padding-block: 0.45rem;
+  }
+
+  #about .about__grid {
+    flex: 1 1 auto;
+
+    display: grid;
+    grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr);
+    align-items: center;
+
+    min-block-size: 0;
+    gap: clamp(1.5rem, 4vw, 3rem);
+    padding-block: 0.75rem;
+  }
+
+  #about .about__copy {
+    gap: 0.85rem;
+  }
+
+  #about .chapter-stage .display-title {
+    font-size: clamp(1.9rem, 4.1vw, 2.8rem);
+  }
+
+  #about .about__body {
+    margin: 0;
+
+    max-inline-size: none;
+    padding-inline-start: 0.75rem;
+
+    font-size: 0.85rem;
+    line-height: 1.55;
+  }
+
+  #about .about__plate {
+    display: block;
+
+    min-inline-size: 0;
+    padding-block-end: 1.3rem;
+    padding-inline-end: 1.75rem;
+  }
+
+  #about .about__plate-main {
+    block-size: clamp(13rem, 35svh, 24rem);
+    inline-size: 100%;
+
+    aspect-ratio: auto;
+    border-radius: 1.25rem;
+  }
+
+  #about .about__plate-inset {
+    inset-block-end: 1.5rem;
+    inset-inline-end: 0;
+
+    inline-size: 32%;
+    aspect-ratio: 1;
+
+    overflow: hidden;
+
+    border-width: 4px;
+    border-radius: 0.9rem;
+  }
+
+  #about .about__plate-inset img {
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+
+  #about .about__plate figcaption {
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline-start: 0;
+
+    margin: 0;
+
+    max-inline-size: 60%;
+
+    font-size: 0.68rem;
+  }
+
+  #about .about__marquee {
+    flex: none;
+
+    margin-block-start: 0;
+    padding-block: 0.45rem;
+  }
+
+  #about .about__marquee-text {
+    font-size: clamp(1.2rem, 3vw, 1.9rem);
+  }
+
+  /* Collaborations */
+  #collaborations>.chapter-stage>.shell {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+
+    min-block-size: 0;
+    padding-block: 0.25rem;
+  }
+
+  #collaborations .chapter-stage .display-title {
+    font-size: clamp(1.9rem, 4vw, 2.6rem);
+  }
+
+  #collaborations .collab__grid {
+    flex: 1 1 auto;
+
+    display: grid;
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+
+    min-block-size: 0;
+    margin-block-start: 0.65rem;
+    gap: clamp(1.25rem, 3vw, 2.5rem);
+  }
+
+  #collaborations .collab__media {
+    position: relative;
+    inset-block-start: 0;
+
+    align-self: stretch;
+
+    min-block-size: 0;
+    block-size: auto;
+    max-block-size: 44rem;
+  }
+
+  #collaborations .collab__media-copy {
+    gap: 0.65rem;
+
+    padding: clamp(1rem, 2.5vw, 1.5rem);
+  }
+
+  #collaborations .collab__media-title {
+    font-size: clamp(1.35rem, 2.8vw, 2rem);
+  }
+
+  #collaborations .collab__media-copy>a {
+    min-block-size: 2.6rem;
+
+    padding: 0.45rem 0.9rem;
+
+    font-size: 0.74rem;
+  }
+
+  #collaborations .collab__grid>div:last-child {
+    min-block-size: 0;
+  }
+
+  #collaborations .collab__row {
+    padding-block: 0.55rem;
+  }
+
+  #collaborations .collab__row-title {
+    font-size: clamp(0.92rem, 2.1vw, 1.2rem);
+  }
+
+  #collaborations .collab__row-thumb {
+    inline-size: 3.1rem;
+  }
+
+  #collaborations .collab__grid>div:last-child>p.meta {
+    margin-block-start: 0.5rem;
+
+    font-size: 0.6rem;
+    line-height: 1.35;
+  }
+
+  /* Contact */
+  #contact>.chapter-stage>.shell {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    justify-content: center;
+
+    min-block-size: 0;
+  }
+
+  #contact .contact__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
+    align-items: center;
+
+    gap: clamp(1.5rem, 4vw, 3rem);
+  }
+
+  #contact .chapter-stage .display-title {
+    margin-block-start: 0.5rem;
+
+    font-size: clamp(2.5rem, 6.2vw, 4.4rem);
+  }
+
+  #contact .contact__grid .body-copy {
+    margin-block-start: 0.75rem;
+
+    max-inline-size: none;
+
+    font-size: 0.9rem;
+    line-height: 1.55;
+  }
+
+  #contact .contact__grid>div:first-child>.mt-7 {
+    margin-block-start: 1rem;
+  }
+
+  #contact .contact__grid>div:first-child a {
+    min-block-size: 2.7rem;
+
+    padding: 0.45rem 0.95rem;
+
+    font-size: 0.74rem;
+  }
+
+  #contact .contact__grid>div:last-child {
+    padding-inline-start: 1.25rem;
+  }
+
+  #contact .contact__handle {
+    font-size: clamp(1.8rem, 4.2vw, 2.8rem);
+  }
+
+  #contact .contact__grid>div:last-child>.mt-6 {
+    margin-block-start: 0.9rem;
+  }
+
+  #contact .contact__channel {
+    min-block-size: 2rem;
+  }
+
+  #contact .contact__grid>div:last-child>.mt-6 p.meta {
+    font-size: 0.6rem;
   }
 }
 

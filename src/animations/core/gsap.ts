@@ -4,9 +4,12 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 gsap.registerPlugin(ScrollTrigger);
 
-// Allow ScrollTrigger to respond to mobile viewport resizing.
+// Ignore minor vertical-only mobile browser chrome resizes (default on touch
+// devices) so pinned chapters are not re-measured when an address bar hides.
+// Width/orientation changes, large height changes and layout-driven resizes
+// still refresh the triggers.
 ScrollTrigger.config({
-  ignoreMobileResize: false,
+  ignoreMobileResize: true,
 });
 
 let refreshFrame = 0;

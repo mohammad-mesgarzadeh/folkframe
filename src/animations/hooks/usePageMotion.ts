@@ -25,16 +25,22 @@ export function usePageMotion(
       {
         motion: MEDIA.motion,
         pin: MEDIA.desktopPin,
+        sticky: MEDIA.stickyPin,
         compact: '(max-width: 767px)',
       },
       (context) => {
-        const { motion, pin, compact } = context.conditions as {
+        const { motion, pin, sticky, compact } = context.conditions as {
           motion: boolean;
           pin: boolean;
+          sticky: boolean;
           compact: boolean;
         };
 
         if (!motion) return;
+
+        // Both desktop GSAP pins and mobile/tablet CSS sticky stages are
+        // scroll-driven chapter holds owned by the scene timelines below.
+        const scenePinned = pin || sticky;
 
         const sign = directionSign(el);
 
@@ -49,7 +55,7 @@ export function usePageMotion(
 
         const free = (selector: string) =>
           all(selector).filter(
-            (node) => !pin || !node.closest(PINNED)
+            (node) => !scenePinned || !node.closest(PINNED)
           );
 
         // -------------------------------------------------
@@ -270,11 +276,12 @@ export function usePageMotion(
                   onProgress?.(self.progress);
                 },
               }
-            : compact
+            : sticky
               ? {
+                  // CSS sticky stage: the section itself is the scroll runway.
                   trigger: section,
-                  start: 'top 92%',
-                  end: 'top 15%',
+                  start: 'top top',
+                  end: 'bottom bottom',
                   scrub: 0.65,
                   invalidateOnRefresh: true,
 
@@ -282,17 +289,29 @@ export function usePageMotion(
                     onProgress?.(self.progress);
                   },
                 }
-              : {
-                  trigger: section,
-                  start: 'top 84%',
-                  end: 'bottom 16%',
-                  scrub: 0.65,
-                  invalidateOnRefresh: true,
+              : compact
+                ? {
+                    trigger: section,
+                    start: 'top 92%',
+                    end: 'top 15%',
+                    scrub: 0.65,
+                    invalidateOnRefresh: true,
 
-                  onUpdate: (self: ScrollTrigger) => {
-                    onProgress?.(self.progress);
-                  },
-                };
+                    onUpdate: (self: ScrollTrigger) => {
+                      onProgress?.(self.progress);
+                    },
+                  }
+                : {
+                    trigger: section,
+                    start: 'top 84%',
+                    end: 'bottom 16%',
+                    scrub: 0.65,
+                    invalidateOnRefresh: true,
+
+                    onUpdate: (self: ScrollTrigger) => {
+                      onProgress?.(self.progress);
+                    },
+                  };
 
           const timeline = gsap.timeline({
             defaults: {
@@ -303,8 +322,8 @@ export function usePageMotion(
 
           build(timeline, q);
 
-          // Hold a little longer on desktop.
-          if (pin) {
+          // Hold a little longer on pinned layouts.
+          if (scenePinned) {
             timeline.to({}, { duration: 0.3 });
           }
         };
@@ -502,7 +521,39 @@ export function usePageMotion(
     ScrollTrigger.sort();
     refreshScroll();
 
+    // Touch browsers can ignore small height-only viewport resizes (address
+    // bar chrome). Watch actual layout dimensions so real reflows still
+    // refresh the triggers while chrome-only resize events stay ignored.
+    let rootSize = `${el.clientWidth}x${el.clientHeight}`;
+    const layoutObserver =
+      typeof ResizeObserver === 'undefined'
+        ? null
+        : new ResizeObserver(() => {
+            const nextSize = `${el.clientWidth}x${el.clientHeight}`;
+
+            if (nextSize === rootSize) return;
+
+            rootSize = nextSize;
+            refreshScroll();
+          });
+
+    layoutObserver?.observe(el);
+
+    // Re-measure once webfonts (including on-demand script faces) settle and
+    // after full page load.
+    const onFontsDone = () => refreshScroll();
+    const onLoad = () => refreshScroll();
+    document.fonts?.addEventListener?.('loadingdone', onFontsDone);
+    if (document.readyState === 'complete') {
+      refreshScroll();
+    } else {
+      window.addEventListener('load', onLoad, { once: true });
+    }
+
     return () => {
+      layoutObserver?.disconnect();
+      document.fonts?.removeEventListener?.('loadingdone', onFontsDone);
+      window.removeEventListener('load', onLoad);
       mm.revert();
     };
   }, [root, locale]);

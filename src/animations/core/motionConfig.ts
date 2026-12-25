@@ -4,6 +4,10 @@ export const MEDIA = {
   desktopPin:
     '(min-width: 1024px) and (min-height: 700px) and (prefers-reduced-motion: no-preference)',
 
+  // Sticky-stage chapters for phones and tablets (matching scroll.css).
+  stickyPin:
+    '(max-width: 1023px) and (min-height: 520px) and (prefers-reduced-motion: no-preference)',
+
   // Optional tablet-sized pinned opening.
   heroPin:
     '(min-width: 768px) and (min-height: 700px) and (prefers-reduced-motion: no-preference)',
