@@ -54,16 +54,28 @@ export function LiquidStage({ sources }: { sources: readonly string[] }) {
     const section = box?.closest("section");
     if (!box || !section || reduced) return;
     let cancelled = false;
+    let started = false;
     let dispose = () => {};
 
     const start = async () => {
       const THREE = await import("three");
+      if (cancelled) return;
       const loader = new THREE.TextureLoader();
       const textures = await Promise.all(sources.map((src) => loader.loadAsync(src)));
-      if (cancelled) return textures.forEach((texture) => texture.dispose());
+      if (cancelled) {
+        textures.forEach((texture) => texture.dispose());
+        return;
+      }
 
       const renderer = new THREE.WebGLRenderer({ alpha: true });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 3));
+      const anisotropy = renderer.capabilities.getMaxAnisotropy();
+      textures.forEach((texture) => {
+        texture.minFilter = THREE.LinearMipmapLinearFilter;
+        texture.magFilter = THREE.LinearFilter;
+        texture.anisotropy = anisotropy;
+        texture.needsUpdate = true;
+      });
       const uniforms = {
         uFrom: { value: textures[0] },
         uTo: { value: textures[1] },
@@ -112,10 +124,29 @@ export function LiquidStage({ sources }: { sources: readonly string[] }) {
       };
     };
 
+    // Defer the high-resolution texture download until the chapter approaches
+    // the viewport so the rest of the page keeps its initial load budget.
+    let observer: IntersectionObserver | undefined;
+    if ("IntersectionObserver" in window) {
+      observer = new IntersectionObserver(
+        (entries) => {
+          if (started || !entries.some((entry) => entry.isIntersecting)) return;
+          started = true;
+          observer?.disconnect();
+          start().catch(() => {});
+        },
+        { rootMargin: "200% 0px" },
+      );
+      observer.observe(section);
+    } else {
+      started = true;
+      start().catch(() => {});
+    }
+
     // On failure the <Photo> underneath stays visible.
-    start().catch(() => {});
     return () => {
       cancelled = true;
+      observer?.disconnect();
       dispose();
     };
   }, [reduced, sources]);

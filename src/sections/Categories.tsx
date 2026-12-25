@@ -7,10 +7,28 @@ import { LiquidStage } from '@/components/three/LiquidStage';
 import { Photo } from '@/components/ui/Photo';
 import { galleryFrames } from '@/data/gallery';
 
-const sources = galleryFrames.map(
+const HIGH_RES_SCALE = 4;
+
+/**
+ * The shared gallery frames ship at thumbnail resolution for the smaller
+ * layouts across the site. Categories renders them full-bleed, so it uses the
+ * 4x restored variants from `public/images/categories` for both the fallback
+ * photo and the WebGL stage.
+ */
+const categoryFrames = galleryFrames.map(frame => ({
+  ...frame,
+  image: {
+    ...frame.image,
+    src: `categories/${frame.image.src}`,
+    width: frame.image.width * HIGH_RES_SCALE,
+    height: frame.image.height * HIGH_RES_SCALE,
+  },
+}));
+
+const sources = categoryFrames.map(
   frame => `${import.meta.env.BASE_URL}images/${frame.image.src}.webp`,
 );
-const last = galleryFrames.length - 1;
+const last = categoryFrames.length - 1;
 
 export function Categories() {
   const root = useRef<HTMLElement>(null);
@@ -60,7 +78,7 @@ export function Categories() {
         <div className="categories__media">
           <Photo
             key={active}
-            image={galleryFrames[active].image}
+            image={categoryFrames[active].image}
             alt={`${copy.titles[active]}, ${copy.categories[active]}`}
           />
           <LiquidStage sources={sources} />
